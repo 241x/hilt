@@ -1,10 +1,12 @@
 package server
 
 import (
+	"context"
 	"net"
 	"net/http"
+	"time"
 
-	"github.com/241x/hilt/internal/net"
+	netutil "github.com/241x/hilt/internal/net"
 	"github.com/rs/zerolog"
 )
 
@@ -58,5 +60,7 @@ func (s *Server) Serve() error {
 }
 
 func (s *Server) Shutdown() error {
-	return s.h.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	return s.h.Shutdown(ctx)
 }
