@@ -3,6 +3,7 @@ package workspace
 import (
 	"context"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/rs/zerolog"
 )
 
@@ -17,6 +18,10 @@ func NewLocal(logger zerolog.Logger) *LocalWorkspace {
 func (w *LocalWorkspace) Health(ctx context.Context) error {
 	w.logger.Info().Msg("local health check")
 	return nil
+}
+
+func (w *LocalWorkspace) Subscribe(program *tea.Program) {
+	w.logger.Info().Msg("local subscribe")
 }
 
 func (w *LocalWorkspace) Shutdown() error {

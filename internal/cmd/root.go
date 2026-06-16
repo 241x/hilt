@@ -1,15 +1,11 @@
 package cmd
 
 import (
-	"context"
 	"fmt"
 	"os"
-	"os/exec"
 	"strconv"
-	"time"
 
 	"github.com/241x/hilt/internal/addr"
-	"github.com/241x/hilt/internal/client"
 	"github.com/241x/hilt/internal/log"
 	"github.com/241x/hilt/internal/ui"
 	"github.com/241x/hilt/internal/ui/common"
@@ -55,89 +51,13 @@ func setupWorkspace(logger zerolog.Logger) (workspace.Workspace, error) {
 	host := hostURL
 	if host == "" {
 		host = addr.DefaultHost()
-		if err := ensureServer(host); err != nil {
-			return nil, fmt.Errorf("ensure server: %w", err)
-		}
-	} else {
-		if err := waitForServer(host); err != nil {
-			return nil, fmt.Errorf("server not reachable at %s: %w", host, err)
-		}
+	}
+
+	if err := waitForServer(host); err != nil {
+		return nil, fmt.Errorf("server not reachable at %s: %w", host, err)
 	}
 
 	return workspace.NewClient(host, logger)
-}
-
-func ensureServer(host string) error {
-	c, err := client.New(host)
-	if err != nil {
-		return fmt.Errorf("create probe client: %w", err)
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-
-	started := false
-	ticker := time.NewTicker(200 * time.Millisecond)
-	defer ticker.Stop()
-
-	for {
-		resp, err := c.Get(ctx, "/v1/health")
-		if err == nil {
-			resp.Body.Close()
-			return nil
-		}
-
-		if !started {
-			startServerProcess(host)
-			started = true
-		}
-
-		select {
-		case <-ctx.Done():
-			return fmt.Errorf("server not reachable at %s", host)
-		case <-ticker.C:
-		}
-	}
-}
-
-func startServerProcess(host string) {
-	exe, err := os.Executable()
-	if err != nil {
-		return
-	}
-
-	cmd := exec.Command(exe, "server", "--host", host)
-	cmd.Stderr = os.Stderr
-	cmd.Stdout = nil
-	cmd.Stdin = nil
-	cmd.Start()
-}
-
-func waitForServer(host string) error {
-	c, err := client.New(host)
-	if err != nil {
-		return fmt.Errorf("create probe client: %w", err)
-	}
-
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
-	ticker := time.NewTicker(200 * time.Millisecond)
-	defer ticker.Stop()
-
-	for {
-		resp, err := c.Get(ctx, "/v1/health")
-		if err == nil {
-			resp.Body.Close()
-			return nil
-		}
-
-		select {
-		case <-ctx.Done():
-			return fmt.Errorf("server not reachable at %s", host)
-		case <-ticker.C:
-		}
-	}
 }
 
 func runTUI(logger zerolog.Logger) error {
@@ -151,6 +71,7 @@ func runTUI(logger zerolog.Logger) error {
 	model := ui.New(com)
 
 	program := tea.NewProgram(model, tea.WithAltScreen())
+	ws.Subscribe(program)
 	if _, err := program.Run(); err != nil {
 		return fmt.Errorf("tui: %w", err)
 	}
