@@ -1,7 +1,7 @@
 package main
 
-import "fmt"
+import "github.com/241x/hilt/internal/cmd"
 
 func main() {
-	fmt.Println("hilt")
+	cmd.Execute()
 }
