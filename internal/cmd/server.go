@@ -1,3 +1,10 @@
+// @title           Hilt API
+// @version         1.0
+// @description     Hilt CLI tool server API documentation.
+
+// @host      localhost
+// @BasePath  /
+
 package cmd
 
 import (
@@ -8,6 +15,8 @@ import (
 	"github.com/241x/hilt/internal/addr"
 	"github.com/241x/hilt/internal/log"
 	"github.com/241x/hilt/internal/server"
+	"github.com/241x/hilt/internal/tool"
+	"github.com/241x/hilt/internal/tool/timestamp"
 	"github.com/spf13/cobra"
 )
 
@@ -20,14 +29,18 @@ var serverCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		logger := log.New()
 
+		registry := tool.NewRegistry()
+		registry.Register(timestamp.New())
+
 		host := serverHostURL
 		if host == "" {
 			host = addr.DefaultHost()
 		}
 
 		srv, err := server.New(server.Config{
-			HostURL: host,
-			Logger:  logger,
+			HostURL:  host,
+			Registry: registry,
+			Logger:   logger,
 		})
 		if err != nil {
 			return fmt.Errorf("create server: %w", err)

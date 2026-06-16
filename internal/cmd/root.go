@@ -6,11 +6,7 @@ import (
 	"strconv"
 
 	"github.com/241x/hilt/internal/addr"
-	"github.com/241x/hilt/internal/log"
-	"github.com/241x/hilt/internal/ui"
-	"github.com/241x/hilt/internal/ui/common"
 	"github.com/241x/hilt/internal/workspace"
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/rs/zerolog"
 	"github.com/spf13/cobra"
 )
@@ -21,9 +17,8 @@ var rootCmd = &cobra.Command{
 	Use:   "hilt",
 	Short: "A CLI tool running in the terminal",
 	Long:  "hilt is a command-line tool that runs in the terminal.",
-	RunE: func(cmd *cobra.Command, args []string) error {
-		logger := log.New()
-		return runTUI(logger)
+	Run: func(cmd *cobra.Command, args []string) {
+		fmt.Println("hilt")
 	},
 }
 
@@ -58,22 +53,4 @@ func setupWorkspace(logger zerolog.Logger) (workspace.Workspace, error) {
 	}
 
 	return workspace.NewClient(host, logger)
-}
-
-func runTUI(logger zerolog.Logger) error {
-	ws, err := setupWorkspace(logger)
-	if err != nil {
-		return fmt.Errorf("setup workspace: %w", err)
-	}
-	defer ws.Shutdown()
-
-	com := &common.Common{Workspace: ws}
-	model := ui.New(com)
-
-	program := tea.NewProgram(model, tea.WithAltScreen())
-	ws.Subscribe(program)
-	if _, err := program.Run(); err != nil {
-		return fmt.Errorf("tui: %w", err)
-	}
-	return nil
 }

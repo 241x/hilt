@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	"github.com/241x/hilt/internal/client"
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/rs/zerolog"
 )
 
@@ -29,19 +28,6 @@ func (w *ClientWorkspace) Health(ctx context.Context) error {
 	}
 	defer resp.Body.Close()
 	return nil
-}
-
-func (w *ClientWorkspace) Subscribe(program *tea.Program) {
-	go func() {
-		ch, err := w.client.Subscribe(context.Background(), "/v1/events")
-		if err != nil {
-			w.logger.Error().Err(err).Msg("subscribe events")
-			return
-		}
-		for data := range ch {
-			w.logger.Info().Str("event", string(data)).Msg("received event")
-		}
-	}()
 }
 
 func (w *ClientWorkspace) Shutdown() error {
