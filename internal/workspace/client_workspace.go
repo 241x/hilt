@@ -1,7 +1,9 @@
 package workspace
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"github.com/241x/hilt/internal/client"
@@ -28,6 +30,55 @@ func (w *ClientWorkspace) Health(ctx context.Context) error {
 	}
 	defer resp.Body.Close()
 	return nil
+}
+
+func (w *ClientWorkspace) TimestampNow(ctx context.Context) (*TimestampNowResult, error) {
+	resp, err := w.client.Get(ctx, "/v1/timestamp/now")
+	if err != nil {
+		return nil, fmt.Errorf("timestamp now: %w", err)
+	}
+	defer resp.Body.Close()
+	var result TimestampNowResult
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return nil, err
+	}
+	return &result, nil
+}
+
+func (w *ClientWorkspace) TimestampToFormatted(ctx context.Context, ts int64) (string, error) {
+	body, _ := json.Marshal(map[string]int64{"timestamp": ts})
+	resp, err := w.client.Post(ctx, "/v1/timestamp/to-formatted", "application/json", bytes.NewReader(body))
+	if err != nil {
+		return "", fmt.Errorf("timestamp to-formatted: %w", err)
+	}
+	defer resp.Body.Close()
+	var result struct {
+		Formatted string `json:"formatted"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return "", err
+	}
+	return result.Formatted, nil
+}
+
+func (w *ClientWorkspace) TimestampToTimestamp(ctx context.Context, formatted string) (int64, error) {
+	body, _ := json.Marshal(map[string]string{"formatted": formatted})
+	resp, err := w.client.Post(ctx, "/v1/timestamp/to-timestamp", "application/json", bytes.NewReader(body))
+	if err != nil {
+		return 0, fmt.Errorf("timestamp to-timestamp: %w", err)
+	}
+	defer resp.Body.Close()
+	var result struct {
+		Timestamp int64 `json:"timestamp"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return 0, err
+	}
+	return result.Timestamp, nil
+}
+
+func (w *ClientWorkspace) ListTools(ctx context.Context) ([]ToolInfo, error) {
+	return nil, nil
 }
 
 func (w *ClientWorkspace) Shutdown() error {
