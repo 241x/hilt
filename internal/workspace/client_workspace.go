@@ -77,10 +77,6 @@ func (w *ClientWorkspace) TimestampToTimestamp(ctx context.Context, formatted st
 	return result.Timestamp, nil
 }
 
-func (w *ClientWorkspace) ListTools(ctx context.Context) ([]ToolInfo, error) {
-	return nil, nil
-}
-
 func (w *ClientWorkspace) Shutdown() error {
 	w.logger.Info().Msg("client workspace shutdown")
 	return nil

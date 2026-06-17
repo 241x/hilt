@@ -38,17 +38,6 @@ func (w *LocalWorkspace) TimestampToTimestamp(ctx context.Context, formatted str
 	return timestamp.ToTimestamp(formatted)
 }
 
-func (w *LocalWorkspace) ListTools(ctx context.Context) ([]ToolInfo, error) {
-	if w.registry == nil {
-		return nil, nil
-	}
-	var tools []ToolInfo
-	for _, t := range w.registry.All() {
-		tools = append(tools, ToolInfo{Name: t.Name(), Description: t.Description()})
-	}
-	return tools, nil
-}
-
 func (w *LocalWorkspace) Shutdown() error {
 	w.logger.Info().Msg("local workspace shutdown")
 	return nil
