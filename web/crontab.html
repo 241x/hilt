@@ -128,7 +128,7 @@
         $(".language-json").html(JsonToTable(list));
         Prism.highlightElement($(".language-json")[0]);
       },
-      error: function(e) {
+      error: function (e) {
         console.error(e);
         $(".language-json").html('// 接口请求失败');
         Prism.highlightElement($(".language-json")[0]);

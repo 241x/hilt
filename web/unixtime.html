@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+  <meta name="viewport"
+    content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
   <meta http-equiv="X-UA-Compatible" content="ie=edge">
   <title>时间戳转换</title>
   <link href="/static/bootstrap.min.css" type="text/css" rel="stylesheet" />
@@ -12,6 +14,7 @@
   <script src="/static/layer/dist/layer.js" type="application/javascript"></script>
   <script src="/static/clipboard.min.js" type="application/javascript"></script>
 </head>
+
 <body class="bg-secondary">
   <div class="row" style="margin: 5px 0;">
     <div class="col-md-12" style="padding: 0 5px;">
@@ -38,7 +41,8 @@
             <div class="col-md-12">
               <div style="display:flex;">
                 <div style="width:240px;">
-                  <input type="text" class="form-control u2t-unixtime" placeholder="请输入时间戳" value="0" autocomplete="off" />
+                  <input type="text" class="form-control u2t-unixtime" placeholder="请输入时间戳" value="0"
+                    autocomplete="off" />
                 </div>
                 <div style="width:240px;margin-left:10px;">
                   <input type="text" class="form-control u2t-time" value="" autocomplete="off" readonly />
@@ -69,65 +73,67 @@
     </div>
   </div>
 </body>
+
 </html>
 <script>
-$(function() {
-  var currentTime = Math.floor(Date.now() / 1000);
-  $('.time-text').text(currentTime);
-  $('.unixtime-text').text(formatTimestamp(currentTime));
-  $('.u2t-time').val(formatTimestamp(0));
-  $('.t2u-time').val(formatTimestamp(0));
-
-  setInterval(function() {
-    currentTime++;
+  $(function () {
+    var currentTime = Math.floor(Date.now() / 1000);
     $('.time-text').text(currentTime);
     $('.unixtime-text').text(formatTimestamp(currentTime));
-  }, 1000);
-});
+    $('.u2t-time').val(formatTimestamp(0));
+    $('.t2u-time').val(formatTimestamp(0));
 
-// 复制当前时间
-var clipboard1 = new ClipboardJS('.copy-time', {
-  text: function(trigger) {
-    return $(trigger).closest('.current-time').find('span').eq(0).text();
+    setInterval(function () {
+      currentTime++;
+      $('.time-text').text(currentTime);
+      $('.unixtime-text').text(formatTimestamp(currentTime));
+    }, 1000);
+  });
+
+  // 复制当前时间
+  var clipboard1 = new ClipboardJS('.copy-time', {
+    text: function (trigger) {
+      return $(trigger).closest('.current-time').find('span').eq(0).text();
+    }
+  });
+  clipboard1.on('success', function () { layer.msg('复制成功'); });
+  clipboard1.on('error', function () { layer.msg('复制失败'); });
+
+  // 时间戳格式化
+  $('.u2t-unixtime').change(function () {
+    var val = $(this).val().trim();
+    var reg = new RegExp(/^[0-9]{1,10}$/);
+    if (!reg.test(val) || Number(val) < 0) { $('.u2t-time').val(':-('); return; }
+    $('.u2t-time').val(formatTimestamp(Number(val)));
+  });
+
+  // 格式化时间转时间戳
+  $('.t2u-time').change(function () {
+    var val = $(this).val().trim();
+    var reg = new RegExp(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+    if (!reg.test(val)) { $('.t2u-unixtime').val(':-('); return; }
+    $('.t2u-unixtime').val(Math.floor((new Date(val)).getTime() / 1000));
+  });
+
+  // 复制转换时间
+  var clipboard2 = new ClipboardJS('.copy-btn', {
+    text: function (trigger) {
+      return $(trigger).parent().prev().find('input').val();
+    }
+  });
+  clipboard2.on('success', function () { layer.msg('复制成功'); });
+  clipboard2.on('error', function () { layer.msg('复制失败'); });
+
+  function formatTimestamp(timestamp) {
+    var date = new Date(timestamp * 1000);
+    var year = date.getFullYear();
+    var month = ("0" + (date.getMonth() + 1)).slice(-2);
+    var day = ("0" + date.getDate()).slice(-2);
+    var hour = ("0" + date.getHours()).slice(-2);
+    var minute = ("0" + date.getMinutes()).slice(-2);
+    var second = ("0" + date.getSeconds()).slice(-2);
+    return year + "-" + month + "-" + day + " " + hour + ":" + minute + ":" + second;
   }
-});
-clipboard1.on('success', function() { layer.msg('复制成功'); });
-clipboard1.on('error', function() { layer.msg('复制失败'); });
-
-// 时间戳格式化
-$('.u2t-unixtime').change(function() {
-  var val = $(this).val().trim();
-  var reg = new RegExp(/^[0-9]{1,10}$/);
-  if (!reg.test(val) || Number(val) < 0) { $('.u2t-time').val(':-('); return; }
-  $('.u2t-time').val(formatTimestamp(Number(val)));
-});
-
-// 格式化时间转时间戳
-$('.t2u-time').change(function() {
-  var val = $(this).val().trim();
-  var reg = new RegExp(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
-  if (!reg.test(val)) { $('.t2u-unixtime').val(':-('); return; }
-  $('.t2u-unixtime').val(Math.floor((new Date(val)).getTime() / 1000));
-});
-
-// 复制转换时间
-var clipboard2 = new ClipboardJS('.copy-btn', {
-  text: function(trigger) {
-    return $(trigger).parent().prev().find('input').val();
-  }
-});
-clipboard2.on('success', function() { layer.msg('复制成功'); });
-clipboard2.on('error', function() { layer.msg('复制失败'); });
-
-function formatTimestamp(timestamp) {
-  var date = new Date(timestamp * 1000);
-  var year = date.getFullYear();
-  var month = ("0" + (date.getMonth() + 1)).slice(-2);
-  var day = ("0" + date.getDate()).slice(-2);
-  var hour = ("0" + date.getHours()).slice(-2);
-  var minute = ("0" + date.getMinutes()).slice(-2);
-  var second = ("0" + date.getSeconds()).slice(-2);
-  return year + "-" + month + "-" + day + " " + hour + ":" + minute + ":" + second;
-}
 </script>
+
 </html>
