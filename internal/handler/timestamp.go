@@ -1,53 +1,34 @@
-package timestamp
+package handler
 
 import (
 	"encoding/json"
 	"net/http"
-	"time"
 
-	"github.com/241x/hilt/internal/tool"
+	"github.com/241x/hilt/pkg/timestamp"
 )
 
-const timeFormat = "2006-01-02 15:04:05"
-
-type TimestampTool struct{}
-
-func New() *TimestampTool {
-	return &TimestampTool{}
+func RegisterTimestampRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /v1/timestamp/now", HandleTimestampNow)
+	mux.HandleFunc("POST /v1/timestamp/to-formatted", HandleTimestampToFormatted)
+	mux.HandleFunc("POST /v1/timestamp/to-timestamp", HandleTimestampToTimestamp)
 }
 
-func (t *TimestampTool) Name() string {
-	return "timestamp"
-}
-
-func (t *TimestampTool) Description() string {
-	return "Timestamp conversion tool"
-}
-
-func (t *TimestampTool) Routes() []tool.Route {
-	return []tool.Route{
-		{Method: http.MethodGet, Path: "GET /v1/timestamp/now", Handler: t.handleNow},
-		{Method: http.MethodPost, Path: "POST /v1/timestamp/to-formatted", Handler: t.handleToFormatted},
-		{Method: http.MethodPost, Path: "POST /v1/timestamp/to-timestamp", Handler: t.handleToTimestamp},
-	}
-}
-
-// handleNow godoc
+// HandleTimestampNow godoc
 // @Summary      Get current timestamp
 // @Description  Returns the current time as unix timestamp and formatted string.
 // @Tags         timestamp
 // @Produce      json
 // @Success      200  {object}  map[string]any
 // @Router       /v1/timestamp/now [get]
-func (t *TimestampTool) handleNow(w http.ResponseWriter, r *http.Request) {
-	unix, formatted := Now()
+func HandleTimestampNow(w http.ResponseWriter, r *http.Request) {
+	unix, formatted := timestamp.Now()
 	writeJSON(w, http.StatusOK, map[string]any{
 		"unix":      unix,
 		"formatted": formatted,
 	})
 }
 
-// handleToFormatted godoc
+// HandleTimestampToFormatted godoc
 // @Summary      Convert timestamp to formatted time
 // @Description  Converts a unix timestamp to formatted string.
 // @Tags         timestamp
@@ -56,7 +37,7 @@ func (t *TimestampTool) handleNow(w http.ResponseWriter, r *http.Request) {
 // @Param        body  body  object{timestamp=int64}  true  "Timestamp"
 // @Success      200   {object}  map[string]string
 // @Router       /v1/timestamp/to-formatted [post]
-func (t *TimestampTool) handleToFormatted(w http.ResponseWriter, r *http.Request) {
+func HandleTimestampToFormatted(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Timestamp int64 `json:"timestamp"`
 	}
@@ -64,10 +45,10 @@ func (t *TimestampTool) handleToFormatted(w http.ResponseWriter, r *http.Request
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"formatted": ToFormatted(req.Timestamp)})
+	writeJSON(w, http.StatusOK, map[string]string{"formatted": timestamp.ToFormatted(req.Timestamp)})
 }
 
-// handleToTimestamp godoc
+// HandleTimestampToTimestamp godoc
 // @Summary      Convert formatted time to timestamp
 // @Description  Converts a formatted time string to unix timestamp.
 // @Tags         timestamp
@@ -76,7 +57,7 @@ func (t *TimestampTool) handleToFormatted(w http.ResponseWriter, r *http.Request
 // @Param        body  body  object{formatted=string}  true  "Formatted time"
 // @Success      200   {object}  map[string]int64
 // @Router       /v1/timestamp/to-timestamp [post]
-func (t *TimestampTool) handleToTimestamp(w http.ResponseWriter, r *http.Request) {
+func HandleTimestampToTimestamp(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Formatted string `json:"formatted"`
 	}
@@ -84,7 +65,7 @@ func (t *TimestampTool) handleToTimestamp(w http.ResponseWriter, r *http.Request
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
-	ts, err := ToTimestamp(req.Formatted)
+	ts, err := timestamp.ToTimestamp(req.Formatted)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
@@ -98,21 +79,4 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	if v != nil {
 		json.NewEncoder(w).Encode(v)
 	}
-}
-
-func Now() (int64, string) {
-	now := time.Now()
-	return now.Unix(), now.Format(timeFormat)
-}
-
-func ToFormatted(ts int64) string {
-	return time.Unix(ts, 0).Format(timeFormat)
-}
-
-func ToTimestamp(formatted string) (int64, error) {
-	t, err := time.Parse(timeFormat, formatted)
-	if err != nil {
-		return 0, err
-	}
-	return t.Unix(), nil
 }

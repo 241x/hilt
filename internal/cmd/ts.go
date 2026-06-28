@@ -3,7 +3,7 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/241x/hilt/internal/tool/timestamp"
+	"github.com/241x/hilt/pkg/timestamp"
 	"github.com/spf13/cobra"
 )
 

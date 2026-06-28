@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/241x/hilt/internal/addr"
+	"github.com/241x/hilt/internal/handler"
 	netutil "github.com/241x/hilt/internal/net"
-	"github.com/241x/hilt/internal/tool"
 	httpSwagger "github.com/swaggo/http-swagger"
 	"github.com/rs/zerolog"
 )
@@ -21,15 +21,13 @@ type Server struct {
 	mux      *http.ServeMux
 	ln       net.Listener
 	backend  *Backend
-	registry *tool.Registry
 	scheme   string
 	sockPath string
 }
 
 type Config struct {
-	HostURL  string
-	Registry *tool.Registry
-	Logger   zerolog.Logger
+	HostURL string
+	Logger  zerolog.Logger
 }
 
 func New(cfg Config) (*Server, error) {
@@ -44,11 +42,10 @@ func New(cfg Config) (*Server, error) {
 
 	mux := http.NewServeMux()
 	s := &Server{
-		logger:   cfg.Logger,
-		mux:      mux,
-		backend:  b,
-		registry: cfg.Registry,
-		scheme:   u.Scheme,
+		logger:  cfg.Logger,
+		mux:     mux,
+		backend: b,
+		scheme:  u.Scheme,
 	}
 
 	if u.Scheme == "unix" {
@@ -74,13 +71,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /v1/health", s.handleHealth)
 	s.mux.HandleFunc("GET /v1/events", s.handleEvents)
 
-	if s.registry != nil {
-		for _, t := range s.registry.All() {
-			for _, route := range t.Routes() {
-				s.mux.HandleFunc(route.Path, route.Handler)
-			}
-		}
-	}
+	handler.RegisterTimestampRoutes(s.mux)
 
 	s.mux.HandleFunc("GET /swagger/", httpSwagger.WrapHandler)
 }

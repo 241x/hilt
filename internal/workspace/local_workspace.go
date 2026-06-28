@@ -3,22 +3,16 @@ package workspace
 import (
 	"context"
 
-	"github.com/241x/hilt/internal/tool"
-	"github.com/241x/hilt/internal/tool/timestamp"
+	"github.com/241x/hilt/pkg/timestamp"
 	"github.com/rs/zerolog"
 )
 
 type LocalWorkspace struct {
-	logger   zerolog.Logger
-	registry *tool.Registry
+	logger zerolog.Logger
 }
 
 func NewLocal(logger zerolog.Logger) *LocalWorkspace {
 	return &LocalWorkspace{logger: logger}
-}
-
-func (w *LocalWorkspace) SetRegistry(r *tool.Registry) {
-	w.registry = r
 }
 
 func (w *LocalWorkspace) Health(ctx context.Context) error {
