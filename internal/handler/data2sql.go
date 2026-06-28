@@ -15,14 +15,6 @@ func RegisterData2SQLRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/data2sql/to-update", HandleData2Update)
 }
 
-// HandleData2Table godoc
-// @Summary      Table data to JSON
-// @Tags         data2sql
-// @Accept       json
-// @Produce      json
-// @Param        body  body  object{text=string}  true  "Table text"
-// @Success      200   {object}  [][]string
-// @Router       /v1/data2sql/to-table [post]
 func HandleData2Table(w http.ResponseWriter, r *http.Request) {
 	text, err := readTextBody(r)
 	if err != nil {
@@ -32,14 +24,6 @@ func HandleData2Table(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, service.Data2SQLTable(text))
 }
 
-// HandleData2Insert godoc
-// @Summary      Table data to INSERT SQL
-// @Tags         data2sql
-// @Accept       json
-// @Produce      plain
-// @Param        body  body  object{text=string,table=string}  true  "Table text and name"
-// @Success      200   {string}  string
-// @Router       /v1/data2sql/to-insert [post]
 func HandleData2Insert(w http.ResponseWriter, r *http.Request) {
 	req, err := readData2SQLBody(r)
 	if err != nil {
@@ -59,14 +43,6 @@ func HandleData2Insert(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// HandleData2Update godoc
-// @Summary      Table data to UPDATE SQL
-// @Tags         data2sql
-// @Accept       json
-// @Produce      plain
-// @Param        body  body  object{text=string,table=string,where=string}  true  "Table text, name, where cols"
-// @Success      200   {string}  string
-// @Router       /v1/data2sql/to-update [post]
 func HandleData2Update(w http.ResponseWriter, r *http.Request) {
 	req, err := readData2SQLBody(r)
 	if err != nil {

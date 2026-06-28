@@ -11,7 +11,6 @@ import (
 	"github.com/241x/hilt/internal/addr"
 	"github.com/241x/hilt/internal/handler"
 	netutil "github.com/241x/hilt/internal/net"
-	httpSwagger "github.com/swaggo/http-swagger"
 	"github.com/rs/zerolog"
 )
 
@@ -76,8 +75,6 @@ func (s *Server) registerRoutes() {
 	handler.RegisterData2SQLRoutes(s.mux)
 	handler.RegisterSQLParserRoutes(s.mux)
 	handler.RegisterCrontabRoutes(s.mux)
-
-	s.mux.HandleFunc("GET /swagger/", httpSwagger.WrapHandler)
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {

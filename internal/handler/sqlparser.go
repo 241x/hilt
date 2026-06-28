@@ -12,15 +12,6 @@ func RegisterSQLParserRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/sql/gorm", HandleSQLGorm)
 }
 
-// HandleSQLParse godoc
-// @Summary      Parse CREATE TABLE SQL
-// @Description  Parses MySQL CREATE TABLE statements into structured data.
-// @Tags         sqlparser
-// @Accept       json
-// @Produce      json
-// @Param        body  body  object{sql=string}  true  "SQL text"
-// @Success      200   {object}  map[string]any
-// @Router       /v1/sqlparser/parse [post]
 func HandleSQLParse(w http.ResponseWriter, r *http.Request) {
 	text, err := readTextBody(r)
 	if err != nil {
@@ -31,15 +22,6 @@ func HandleSQLParse(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, tables)
 }
 
-// HandleSQLYii2 godoc
-// @Summary      Generate Yii2 migration code
-// @Description  Generates Yii2 migration PHP code from CREATE TABLE SQL.
-// @Tags         sqlparser
-// @Accept       json
-// @Produce      plain
-// @Param        body  body  object{sql=string}  true  "SQL text"
-// @Success      200   {string}  string
-// @Router       /v1/sqlparser/yii2 [post]
 func HandleSQLYii2(w http.ResponseWriter, r *http.Request) {
 	text, err := readTextBody(r)
 	if err != nil {
@@ -57,15 +39,6 @@ func HandleSQLYii2(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("// ok!!!, 完成\n" + result))
 }
 
-// HandleSQLGorm godoc
-// @Summary      Generate GORM model code
-// @Description  Generates GORM model Go code from CREATE TABLE SQL.
-// @Tags         sqlparser
-// @Accept       json
-// @Produce      plain
-// @Param        body  body  object{sql=string}  true  "SQL text"
-// @Success      200   {string}  string
-// @Router       /v1/sqlparser/gorm [post]
 func HandleSQLGorm(w http.ResponseWriter, r *http.Request) {
 	text, err := readTextBody(r)
 	if err != nil {

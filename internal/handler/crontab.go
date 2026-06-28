@@ -13,15 +13,6 @@ func RegisterCrontabRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/crontab/analyze", HandleCrontabAnalyze)
 }
 
-// HandleCrontabAnalyze godoc
-// @Summary      Analyze crontab configuration
-// @Description  Parses crontab text and returns execution counts per time slot.
-// @Tags         crontab
-// @Accept       json
-// @Produce      json
-// @Param        body  body  object{text=string,startTime=string,endTime=string,timeUnit=string}  true  "Crontab config"
-// @Success      200   {object}  map[string]any
-// @Router       /v1/crontab/analyze [post]
 func HandleCrontabAnalyze(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Text      string `json:"text"`

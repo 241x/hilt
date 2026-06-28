@@ -1,10 +1,3 @@
-// @title           Hilt API
-// @version         1.0
-// @description     Hilt CLI tool server API documentation.
-
-// @host      localhost
-// @BasePath  /
-
 package cmd
 
 import (

@@ -13,13 +13,6 @@ func RegisterTimestampRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/timestamp/to-timestamp", HandleTimestampToTimestamp)
 }
 
-// HandleTimestampNow godoc
-// @Summary      Get current timestamp
-// @Description  Returns the current time as unix timestamp and formatted string.
-// @Tags         timestamp
-// @Produce      json
-// @Success      200  {object}  map[string]any
-// @Router       /v1/timestamp/now [get]
 func HandleTimestampNow(w http.ResponseWriter, r *http.Request) {
 	result := service.TimestampNow()
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -28,15 +21,6 @@ func HandleTimestampNow(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// HandleTimestampToFormatted godoc
-// @Summary      Convert timestamp to formatted time
-// @Description  Converts a unix timestamp to formatted string.
-// @Tags         timestamp
-// @Accept       json
-// @Produce      json
-// @Param        body  body  object{timestamp=int64}  true  "Timestamp"
-// @Success      200   {object}  map[string]string
-// @Router       /v1/timestamp/to-formatted [post]
 func HandleTimestampToFormatted(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Timestamp int64 `json:"timestamp"`
@@ -48,15 +32,6 @@ func HandleTimestampToFormatted(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"formatted": service.TimestampToFormatted(req.Timestamp)})
 }
 
-// HandleTimestampToTimestamp godoc
-// @Summary      Convert formatted time to timestamp
-// @Description  Converts a formatted time string to unix timestamp.
-// @Tags         timestamp
-// @Accept       json
-// @Produce      json
-// @Param        body  body  object{formatted=string}  true  "Formatted time"
-// @Success      200   {object}  map[string]int64
-// @Router       /v1/timestamp/to-timestamp [post]
 func HandleTimestampToTimestamp(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Formatted string `json:"formatted"`
