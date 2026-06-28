@@ -7,6 +7,7 @@ import (
 
 	"github.com/241x/hilt/internal/handler"
 	"github.com/241x/hilt/internal/log"
+	"github.com/241x/hilt/web"
 	"github.com/spf13/cobra"
 )
 
@@ -37,7 +38,7 @@ var webuiCmd = &cobra.Command{
 		handler.RegisterSQLParserRoutes(mux)
 		handler.RegisterCrontabRoutes(mux)
 
-		mux.Handle("GET /", http.FileServer(http.Dir("web")))
+		mux.Handle("GET /", http.FileServer(web.FS()))
 
 		logger.Info().Str("addr", addr).Msg("webui server starting")
 

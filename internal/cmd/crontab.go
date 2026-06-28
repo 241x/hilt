@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/241x/hilt/internal/service"
 	"github.com/241x/hilt/pkg/crontab"
 	"github.com/spf13/cobra"
 )
@@ -49,7 +48,7 @@ var crontabAnalyzeCmd = &cobra.Command{
 			unit = crontab.UnitMinute
 		}
 
-		result, err := service.CrontabAnalyze(input, startTime, endTime, unit)
+		result, err := appWorkspace.CrontabAnalyze(ctx(), input, startTime, endTime, unit)
 		if err != nil {
 			return err
 		}

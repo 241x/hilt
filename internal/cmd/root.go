@@ -1,22 +1,37 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"strconv"
 
 	"github.com/241x/hilt/internal/addr"
+	"github.com/241x/hilt/internal/log"
 	"github.com/241x/hilt/internal/workspace"
 	"github.com/rs/zerolog"
 	"github.com/spf13/cobra"
 )
 
 var hostURL string
+var appWorkspace workspace.Workspace
 
 var rootCmd = &cobra.Command{
 	Use:   "hilt",
 	Short: "Developer toolset",
 	Long:  "hilt is a collection of developer tools. Run 'hilt [command] --help' for details.",
+	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+		if cmd.Name() == "server" || cmd.Name() == "webui" || cmd.Name() == "help" || cmd.Name() == "completion" {
+			return nil
+		}
+		logger := log.New()
+		ws, err := setupWorkspace(logger)
+		if err != nil {
+			return err
+		}
+		appWorkspace = ws
+		return nil
+	},
 	Run: func(cmd *cobra.Command, args []string) {
 		cmd.Help()
 	},
@@ -53,4 +68,8 @@ func setupWorkspace(logger zerolog.Logger) (workspace.Workspace, error) {
 	}
 
 	return workspace.NewClient(host, logger)
+}
+
+func ctx() context.Context {
+	return context.Background()
 }

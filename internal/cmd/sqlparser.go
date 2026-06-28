@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/241x/hilt/internal/service"
 	"github.com/spf13/cobra"
 )
 
@@ -25,7 +24,7 @@ var sqlparserParseCmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		tables := service.SQLParserParse(input)
+		tables := appWorkspace.SQLParserParse(ctx(), input)
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		enc.Encode(tables)
@@ -44,12 +43,12 @@ var sqlparserYii2Cmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		tables := service.SQLParserParse(input)
-		if len(tables) == 0 {
+		result := appWorkspace.SQLParserYii2(ctx(), input)
+		if result == "" {
 			return fmt.Errorf("// 建表SQL解析失败")
 		}
 		fmt.Println("// ok!!!, 完成")
-		fmt.Print(service.SQLParserYii2(input))
+		fmt.Print(result)
 		return nil
 	},
 }
@@ -65,12 +64,12 @@ var sqlparserGormCmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		tables := service.SQLParserParse(input)
-		if len(tables) == 0 {
+		result := appWorkspace.SQLParserGorm(ctx(), input)
+		if result == "" {
 			return fmt.Errorf("// 建表SQL解析失败")
 		}
 		fmt.Println("// ok!!!, 完成")
-		fmt.Print(service.SQLParserGorm(input))
+		fmt.Print(result)
 		return nil
 	},
 }

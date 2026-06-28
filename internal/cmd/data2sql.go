@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/241x/hilt/internal/service"
 	"github.com/spf13/cobra"
 )
 
@@ -28,7 +27,7 @@ var data2sqlTableCmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		result := service.Data2SQLTable(input)
+		result := appWorkspace.Data2SQLTable(ctx(), input)
 		b, _ := json.Marshal(result)
 		fmt.Println(string(b))
 		return nil
@@ -46,7 +45,7 @@ var data2sqlInsertCmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		results := service.Data2SQLInsert(input, data2sqlTableName)
+		results := appWorkspace.Data2SQLInsert(ctx(), input, data2sqlTableName)
 		if len(results) == 0 {
 			return fmt.Errorf("# 失败")
 		}
@@ -67,7 +66,7 @@ var data2sqlUpdateCmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		results := service.Data2SQLUpdate(input, data2sqlTableName, splitCSV(data2sqlWhereCols))
+		results := appWorkspace.Data2SQLUpdate(ctx(), input, data2sqlTableName, splitCSV(data2sqlWhereCols))
 		if len(results) == 0 {
 			return fmt.Errorf("# 失败")
 		}

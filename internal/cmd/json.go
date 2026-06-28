@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/241x/hilt/internal/service"
 	"github.com/spf13/cobra"
 )
 
@@ -19,7 +18,7 @@ var jsonCmd = &cobra.Command{
 		if input == "" {
 			return nil
 		}
-		result, err := service.JSONPrettyPrint(input)
+		result, err := appWorkspace.JSONPrettyPrint(ctx(), input)
 		if err != nil {
 			return err
 		}
@@ -39,7 +38,7 @@ var jsonPrettyCmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		result, err := service.JSONPrettyPrint(input)
+		result, err := appWorkspace.JSONPrettyPrint(ctx(), input)
 		if err != nil {
 			return err
 		}
@@ -59,7 +58,7 @@ var jsonMinifyCmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		result, err := service.JSONMinify(input)
+		result, err := appWorkspace.JSONMinify(ctx(), input)
 		if err != nil {
 			return err
 		}
@@ -79,7 +78,7 @@ var jsonValidateCmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		if service.JSONValidate(input) {
+		if appWorkspace.JSONValidate(ctx(), input) {
 			fmt.Println("valid")
 		} else {
 			fmt.Println("invalid")
@@ -100,7 +99,7 @@ var jsonEscapeCmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		fmt.Print(service.JSONEscape(input))
+		fmt.Print(appWorkspace.JSONEscape(ctx(), input))
 		return nil
 	},
 }
@@ -116,7 +115,7 @@ var jsonUnescapeCmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		result, err := service.JSONUnescape(input)
+		result, err := appWorkspace.JSONUnescape(ctx(), input)
 		if err != nil {
 			return err
 		}
