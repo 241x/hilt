@@ -6,6 +6,88 @@ info:
   title: Hilt API
   version: "1.0"
 paths:
+  /v1/data2sql/to-insert:
+    post:
+      consumes:
+      - application/json
+      description: Parses pipe-delimited text and generates INSERT SQL.
+      parameters:
+      - description: Table text and name
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            table:
+              type: string
+            text:
+              type: string
+          type: object
+      produces:
+      - text/plain
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+      summary: Convert table data to INSERT statements
+      tags:
+      - data2sql
+  /v1/data2sql/to-table:
+    post:
+      consumes:
+      - application/json
+      description: Parses pipe-delimited text and returns structured table data.
+      parameters:
+      - description: Pipe-delimited table text
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            text:
+              type: string
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Convert pipe-delimited text to table
+      tags:
+      - data2sql
+  /v1/data2sql/to-update:
+    post:
+      consumes:
+      - application/json
+      description: Parses pipe-delimited text and generates UPDATE SQL.
+      parameters:
+      - description: Table text, name, and WHERE column(s)
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            table:
+              type: string
+            text:
+              type: string
+            where:
+              type: string
+          type: object
+      produces:
+      - text/plain
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+      summary: Convert table data to UPDATE statements
+      tags:
+      - data2sql
   /v1/json/escape:
     post:
       consumes:
