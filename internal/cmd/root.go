@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/signal"
 	"strconv"
+	"time"
 
 	"github.com/241x/hilt/internal/addr"
 	"github.com/241x/hilt/internal/log"
@@ -71,5 +73,16 @@ func setupWorkspace(logger zerolog.Logger) (workspace.Workspace, error) {
 }
 
 func ctx() context.Context {
-	return context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, os.Interrupt)
+	go func() {
+		select {
+		case <-sigCh:
+			cancel()
+		case <-ctx.Done():
+		}
+		signal.Stop(sigCh)
+	}()
+	return ctx
 }

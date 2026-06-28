@@ -1,9 +1,13 @@
 package cmd
 
 import (
+	"context"
 	"net/http"
+	"os"
 	"os/exec"
+	"os/signal"
 	"runtime"
+	"time"
 
 	"github.com/241x/hilt/internal/handler"
 	"github.com/241x/hilt/internal/log"
@@ -45,7 +49,33 @@ var webuiCmd = &cobra.Command{
 		url := "http://" + addr
 		go openBrowser(url)
 
-		return http.ListenAndServe(addr, mux)
+		srv := &http.Server{
+			Addr:              addr,
+			Handler:           mux,
+			ReadTimeout:       30 * time.Second,
+			ReadHeaderTimeout: 10 * time.Second,
+			WriteTimeout:      30 * time.Second,
+			IdleTimeout:       60 * time.Second,
+			MaxHeaderBytes:    2 << 20,
+		}
+
+		sigCh := make(chan os.Signal, 1)
+		signal.Notify(sigCh, os.Interrupt)
+
+		errCh := make(chan error, 1)
+		go func() {
+			errCh <- srv.ListenAndServe()
+		}()
+
+		select {
+		case err := <-errCh:
+			return err
+		case <-sigCh:
+			logger.Info().Msg("shutting down webui server")
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			return srv.Shutdown(ctx)
+		}
 	},
 }
 

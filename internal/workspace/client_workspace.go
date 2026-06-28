@@ -52,7 +52,10 @@ func (w *ClientWorkspace) TimestampNow(ctx context.Context) (*TimestampNowResult
 }
 
 func (w *ClientWorkspace) TimestampToFormatted(ctx context.Context, ts int64) (string, error) {
-	body, _ := json.Marshal(map[string]int64{"timestamp": ts})
+	body, err := json.Marshal(map[string]int64{"timestamp": ts})
+	if err != nil {
+		return "", err
+	}
 	resp, err := w.client.Post(ctx, "/v1/timestamp/to-formatted", "application/json", bytes.NewReader(body))
 	if err != nil {
 		return "", fmt.Errorf("timestamp to-formatted: %w", err)
@@ -68,7 +71,10 @@ func (w *ClientWorkspace) TimestampToFormatted(ctx context.Context, ts int64) (s
 }
 
 func (w *ClientWorkspace) TimestampToTimestamp(ctx context.Context, formatted string) (int64, error) {
-	body, _ := json.Marshal(map[string]string{"formatted": formatted})
+	body, err := json.Marshal(map[string]string{"formatted": formatted})
+	if err != nil {
+		return 0, err
+	}
 	resp, err := w.client.Post(ctx, "/v1/timestamp/to-timestamp", "application/json", bytes.NewReader(body))
 	if err != nil {
 		return 0, fmt.Errorf("timestamp to-timestamp: %w", err)
@@ -94,18 +100,26 @@ func (w *ClientWorkspace) JSONMinify(ctx context.Context, text string) (string, 
 func (w *ClientWorkspace) JSONValidate(ctx context.Context, text string) bool {
 	resp, err := w.postJSON(ctx, "/v1/json/validate", map[string]string{"text": text})
 	if err != nil {
+		w.logger.Error().Err(err).Msg("json validate request failed")
 		return false
 	}
 	defer resp.Body.Close()
 	var r struct {
 		Valid bool `json:"valid"`
 	}
-	json.NewDecoder(resp.Body).Decode(&r)
+	if err := json.NewDecoder(resp.Body).Decode(&r); err != nil {
+		w.logger.Error().Err(err).Msg("json validate decode failed")
+		return false
+	}
 	return r.Valid
 }
 
 func (w *ClientWorkspace) JSONEscape(ctx context.Context, s string) string {
-	result, _ := w.postText(ctx, "/v1/json/escape", s)
+	result, err := w.postText(ctx, "/v1/json/escape", s)
+	if err != nil {
+		w.logger.Error().Err(err).Msg("json escape failed")
+		return ""
+	}
 	return result
 }
 
@@ -116,11 +130,15 @@ func (w *ClientWorkspace) JSONUnescape(ctx context.Context, s string) (string, e
 func (w *ClientWorkspace) Data2SQLTable(ctx context.Context, text string) [][]string {
 	resp, err := w.postJSON(ctx, "/v1/data2sql/to-table", map[string]string{"text": text})
 	if err != nil {
+		w.logger.Error().Err(err).Msg("data2sql table request failed")
 		return nil
 	}
 	defer resp.Body.Close()
 	var r [][]string
-	json.NewDecoder(resp.Body).Decode(&r)
+	if err := json.NewDecoder(resp.Body).Decode(&r); err != nil {
+		w.logger.Error().Err(err).Msg("data2sql table decode failed")
+		return nil
+	}
 	return r
 }
 
@@ -140,12 +158,15 @@ func (w *ClientWorkspace) CrontabAnalyze(ctx context.Context, text string, start
 	case crontab.UnitDay:
 		unitStr = "day"
 	}
-	body, _ := json.Marshal(map[string]string{
+	body, err := json.Marshal(map[string]string{
 		"text":      text,
 		"startTime": startTime.Format("2006-01-02 15:04:05"),
 		"endTime":   endTime.Format("2006-01-02 15:04:05"),
 		"timeUnit":  unitStr,
 	})
+	if err != nil {
+		return nil, err
+	}
 	resp, err := w.client.Post(ctx, "/v1/crontab/analyze", "application/json", bytes.NewReader(body))
 	if err != nil {
 		return nil, fmt.Errorf("crontab analyze: %w", err)
@@ -159,24 +180,40 @@ func (w *ClientWorkspace) CrontabAnalyze(ctx context.Context, text string, start
 }
 
 func (w *ClientWorkspace) SQLParserParse(ctx context.Context, sql string) []*sqlparser.Table {
-	body, _ := json.Marshal(map[string]string{"text": sql})
+	body, err := json.Marshal(map[string]string{"text": sql})
+	if err != nil {
+		w.logger.Error().Err(err).Msg("sqlparser parse marshal failed")
+		return nil
+	}
 	resp, err := w.client.Post(ctx, "/v1/sql/parse", "application/json", bytes.NewReader(body))
 	if err != nil {
+		w.logger.Error().Err(err).Msg("sqlparser parse request failed")
 		return nil
 	}
 	defer resp.Body.Close()
 	var tables []*sqlparser.Table
-	json.NewDecoder(resp.Body).Decode(&tables)
+	if err := json.NewDecoder(resp.Body).Decode(&tables); err != nil {
+		w.logger.Error().Err(err).Msg("sqlparser parse decode failed")
+		return nil
+	}
 	return tables
 }
 
 func (w *ClientWorkspace) SQLParserYii2(ctx context.Context, sql string) string {
-	result, _ := w.postText(ctx, "/v1/sql/yii2", sql)
+	result, err := w.postText(ctx, "/v1/sql/yii2", sql)
+	if err != nil {
+		w.logger.Error().Err(err).Msg("sqlparser yii2 failed")
+		return ""
+	}
 	return result
 }
 
 func (w *ClientWorkspace) SQLParserGorm(ctx context.Context, sql string) string {
-	result, _ := w.postText(ctx, "/v1/sql/gorm", sql)
+	result, err := w.postText(ctx, "/v1/sql/gorm", sql)
+	if err != nil {
+		w.logger.Error().Err(err).Msg("sqlparser gorm failed")
+		return ""
+	}
 	return result
 }
 
@@ -186,7 +223,10 @@ func (w *ClientWorkspace) Shutdown() error {
 }
 
 func (w *ClientWorkspace) postText(ctx context.Context, path, text string) (string, error) {
-	body, _ := json.Marshal(map[string]string{"text": text})
+	body, err := json.Marshal(map[string]string{"text": text})
+	if err != nil {
+		return "", err
+	}
 	resp, err := w.client.Post(ctx, path, "application/json", bytes.NewReader(body))
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", path, err)
@@ -200,18 +240,30 @@ func (w *ClientWorkspace) postText(ctx context.Context, path, text string) (stri
 }
 
 func (w *ClientWorkspace) postJSON(ctx context.Context, path string, data any) (*http.Response, error) {
-	body, _ := json.Marshal(data)
+	body, err := json.Marshal(data)
+	if err != nil {
+		return nil, err
+	}
 	return w.client.Post(ctx, path, "application/json", bytes.NewReader(body))
 }
 
 func (w *ClientWorkspace) postTextLines(ctx context.Context, path string, data any) []string {
-	body, _ := json.Marshal(data)
+	body, err := json.Marshal(data)
+	if err != nil {
+		w.logger.Error().Err(err).Str("path", path).Msg("postTextLines marshal failed")
+		return nil
+	}
 	resp, err := w.client.Post(ctx, path, "application/json", bytes.NewReader(body))
 	if err != nil {
+		w.logger.Error().Err(err).Str("path", path).Msg("postTextLines request failed")
 		return nil
 	}
 	defer resp.Body.Close()
-	b, _ := io.ReadAll(resp.Body)
+	b, err := io.ReadAll(resp.Body)
+	if err != nil {
+		w.logger.Error().Err(err).Str("path", path).Msg("postTextLines read failed")
+		return nil
+	}
 	lines := strings.Split(string(b), "\n")
 	if len(lines) > 0 && strings.HasPrefix(lines[0], "# ok") {
 		return lines[1:]

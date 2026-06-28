@@ -9,9 +9,13 @@ import (
 var tsCmd = &cobra.Command{
 	Use:   "ts",
 	Short: "Timestamp conversion tools",
-	Run: func(cmd *cobra.Command, args []string) {
-		r, _ := appWorkspace.TimestampNow(ctx())
+	RunE: func(cmd *cobra.Command, args []string) error {
+		r, err := appWorkspace.TimestampNow(ctx())
+		if err != nil {
+			return err
+		}
 		fmt.Printf("Unix:      %d\nFormatted: %s\n", r.Unix, r.Formatted)
+		return nil
 	},
 }
 

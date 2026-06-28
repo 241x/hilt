@@ -52,7 +52,12 @@ func New(cfg Config) (*Server, error) {
 	}
 
 	s.h = &http.Server{
-		Handler: mux,
+		Handler:           mux,
+		ReadTimeout:       30 * time.Second,
+		ReadHeaderTimeout: 10 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    2 << 20,
 	}
 
 	s.registerRoutes()
