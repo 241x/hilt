@@ -15,10 +15,10 @@ var hostURL string
 
 var rootCmd = &cobra.Command{
 	Use:   "hilt",
-	Short: "A CLI tool running in the terminal",
-	Long:  "hilt is a command-line tool that runs in the terminal.",
+	Short: "Developer toolset",
+	Long:  "hilt is a collection of developer tools. Run 'hilt [command] --help' for details.",
 	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Println("hilt")
+		cmd.Help()
 	},
 }
 

@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"net/http"
+	"os/exec"
+	"runtime"
 
 	"github.com/241x/hilt/internal/handler"
 	"github.com/241x/hilt/internal/log"
@@ -38,8 +40,25 @@ var webuiCmd = &cobra.Command{
 		mux.Handle("GET /", http.FileServer(http.Dir("web")))
 
 		logger.Info().Str("addr", addr).Msg("webui server starting")
+
+		url := "http://" + addr
+		go openBrowser(url)
+
 		return http.ListenAndServe(addr, mux)
 	},
+}
+
+func openBrowser(url string) {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "windows":
+		cmd = exec.Command("cmd", "/c", "start", url)
+	case "darwin":
+		cmd = exec.Command("open", url)
+	default:
+		cmd = exec.Command("xdg-open", url)
+	}
+	cmd.Start()
 }
 
 func init() {
