@@ -6,11 +6,42 @@ info:
   title: Hilt API
   version: "1.0"
 paths:
+  /v1/crontab/analyze:
+    post:
+      consumes:
+      - application/json
+      description: Parses crontab text and returns execution counts per time slot.
+      parameters:
+      - description: Crontab config
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            content:
+              type: string
+            endTime:
+              type: string
+            startTime:
+              type: string
+            timeUnit:
+              type: string
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Analyze crontab configuration
+      tags:
+      - crontab
   /v1/data2sql/to-insert:
     post:
       consumes:
       - application/json
-      description: Parses pipe-delimited text and generates INSERT SQL.
       parameters:
       - description: Table text and name
         in: body
@@ -30,16 +61,15 @@ paths:
           description: OK
           schema:
             type: string
-      summary: Convert table data to INSERT statements
+      summary: Table data to INSERT SQL
       tags:
       - data2sql
   /v1/data2sql/to-table:
     post:
       consumes:
       - application/json
-      description: Parses pipe-delimited text and returns structured table data.
       parameters:
-      - description: Pipe-delimited table text
+      - description: Table text
         in: body
         name: body
         required: true
@@ -54,18 +84,20 @@ paths:
         "200":
           description: OK
           schema:
-            additionalProperties: true
-            type: object
-      summary: Convert pipe-delimited text to table
+            items:
+              items:
+                type: string
+              type: array
+            type: array
+      summary: Table data to JSON
       tags:
       - data2sql
   /v1/data2sql/to-update:
     post:
       consumes:
       - application/json
-      description: Parses pipe-delimited text and generates UPDATE SQL.
       parameters:
-      - description: Table text, name, and WHERE column(s)
+      - description: Table text, name, where cols
         in: body
         name: body
         required: true
@@ -85,14 +117,13 @@ paths:
           description: OK
           schema:
             type: string
-      summary: Convert table data to UPDATE statements
+      summary: Table data to UPDATE SQL
       tags:
       - data2sql
   /v1/json/escape:
     post:
       consumes:
       - application/json
-      description: Escapes special characters for JSON embedding.
       parameters:
       - description: Text to escape
         in: body
@@ -117,9 +148,8 @@ paths:
     post:
       consumes:
       - application/json
-      description: Extracts JSON from text and compresses to a single line.
       parameters:
-      - description: Raw text containing JSON
+      - description: Raw text
         in: body
         name: body
         required: true
@@ -142,9 +172,8 @@ paths:
     post:
       consumes:
       - application/json
-      description: Extracts JSON from text and formats with indentation.
       parameters:
-      - description: Raw text containing JSON
+      - description: Raw text
         in: body
         name: body
         required: true
@@ -167,7 +196,6 @@ paths:
     post:
       consumes:
       - application/json
-      description: Removes JSON escape sequences from text.
       parameters:
       - description: Text to unescape
         in: body
@@ -192,9 +220,8 @@ paths:
     post:
       consumes:
       - application/json
-      description: Checks whether the given text is valid JSON.
       parameters:
-      - description: JSON text to validate
+      - description: JSON text
         in: body
         name: body
         required: true
@@ -215,6 +242,82 @@ paths:
       summary: Validate JSON
       tags:
       - json
+  /v1/sqlparser/gorm:
+    post:
+      consumes:
+      - application/json
+      description: Generates GORM model Go code from CREATE TABLE SQL.
+      parameters:
+      - description: SQL text
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            sql:
+              type: string
+          type: object
+      produces:
+      - text/plain
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+      summary: Generate GORM model code
+      tags:
+      - sqlparser
+  /v1/sqlparser/parse:
+    post:
+      consumes:
+      - application/json
+      description: Parses MySQL CREATE TABLE statements into structured data.
+      parameters:
+      - description: SQL text
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            sql:
+              type: string
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Parse CREATE TABLE SQL
+      tags:
+      - sqlparser
+  /v1/sqlparser/yii2:
+    post:
+      consumes:
+      - application/json
+      description: Generates Yii2 migration PHP code from CREATE TABLE SQL.
+      parameters:
+      - description: SQL text
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            sql:
+              type: string
+          type: object
+      produces:
+      - text/plain
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+      summary: Generate Yii2 migration code
+      tags:
+      - sqlparser
   /v1/timestamp/now:
     get:
       description: Returns the current time as unix timestamp and formatted string.

@@ -9,9 +9,57 @@
     "host": "localhost",
     "basePath": "/",
     "paths": {
+        "/v1/crontab/analyze": {
+            "post": {
+                "description": "Parses crontab text and returns execution counts per time slot.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "crontab"
+                ],
+                "summary": "Analyze crontab configuration",
+                "parameters": [
+                    {
+                        "description": "Crontab config",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "content": {
+                                    "type": "string"
+                                },
+                                "endTime": {
+                                    "type": "string"
+                                },
+                                "startTime": {
+                                    "type": "string"
+                                },
+                                "timeUnit": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
         "/v1/data2sql/to-insert": {
             "post": {
-                "description": "Parses pipe-delimited text and generates INSERT SQL.",
                 "consumes": [
                     "application/json"
                 ],
@@ -21,7 +69,7 @@
                 "tags": [
                     "data2sql"
                 ],
-                "summary": "Convert table data to INSERT statements",
+                "summary": "Table data to INSERT SQL",
                 "parameters": [
                     {
                         "description": "Table text and name",
@@ -53,7 +101,6 @@
         },
         "/v1/data2sql/to-table": {
             "post": {
-                "description": "Parses pipe-delimited text and returns structured table data.",
                 "consumes": [
                     "application/json"
                 ],
@@ -63,10 +110,10 @@
                 "tags": [
                     "data2sql"
                 ],
-                "summary": "Convert pipe-delimited text to table",
+                "summary": "Table data to JSON",
                 "parameters": [
                     {
-                        "description": "Pipe-delimited table text",
+                        "description": "Table text",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -84,8 +131,13 @@
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "type": "object",
-                            "additionalProperties": true
+                            "type": "array",
+                            "items": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            }
                         }
                     }
                 }
@@ -93,7 +145,6 @@
         },
         "/v1/data2sql/to-update": {
             "post": {
-                "description": "Parses pipe-delimited text and generates UPDATE SQL.",
                 "consumes": [
                     "application/json"
                 ],
@@ -103,10 +154,10 @@
                 "tags": [
                     "data2sql"
                 ],
-                "summary": "Convert table data to UPDATE statements",
+                "summary": "Table data to UPDATE SQL",
                 "parameters": [
                     {
-                        "description": "Table text, name, and WHERE column(s)",
+                        "description": "Table text, name, where cols",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -138,7 +189,6 @@
         },
         "/v1/json/escape": {
             "post": {
-                "description": "Escapes special characters for JSON embedding.",
                 "consumes": [
                     "application/json"
                 ],
@@ -177,7 +227,6 @@
         },
         "/v1/json/minify": {
             "post": {
-                "description": "Extracts JSON from text and compresses to a single line.",
                 "consumes": [
                     "application/json"
                 ],
@@ -190,7 +239,7 @@
                 "summary": "Minify JSON",
                 "parameters": [
                     {
-                        "description": "Raw text containing JSON",
+                        "description": "Raw text",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -216,7 +265,6 @@
         },
         "/v1/json/pretty-print": {
             "post": {
-                "description": "Extracts JSON from text and formats with indentation.",
                 "consumes": [
                     "application/json"
                 ],
@@ -229,7 +277,7 @@
                 "summary": "Pretty-print JSON",
                 "parameters": [
                     {
-                        "description": "Raw text containing JSON",
+                        "description": "Raw text",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -255,7 +303,6 @@
         },
         "/v1/json/unescape": {
             "post": {
-                "description": "Removes JSON escape sequences from text.",
                 "consumes": [
                     "application/json"
                 ],
@@ -294,7 +341,6 @@
         },
         "/v1/json/validate": {
             "post": {
-                "description": "Checks whether the given text is valid JSON.",
                 "consumes": [
                     "application/json"
                 ],
@@ -307,7 +353,7 @@
                 "summary": "Validate JSON",
                 "parameters": [
                     {
-                        "description": "JSON text to validate",
+                        "description": "JSON text",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -329,6 +375,124 @@
                             "additionalProperties": {
                                 "type": "boolean"
                             }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/sqlparser/gorm": {
+            "post": {
+                "description": "Generates GORM model Go code from CREATE TABLE SQL.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "text/plain"
+                ],
+                "tags": [
+                    "sqlparser"
+                ],
+                "summary": "Generate GORM model code",
+                "parameters": [
+                    {
+                        "description": "SQL text",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "sql": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/sqlparser/parse": {
+            "post": {
+                "description": "Parses MySQL CREATE TABLE statements into structured data.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "sqlparser"
+                ],
+                "summary": "Parse CREATE TABLE SQL",
+                "parameters": [
+                    {
+                        "description": "SQL text",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "sql": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/sqlparser/yii2": {
+            "post": {
+                "description": "Generates Yii2 migration PHP code from CREATE TABLE SQL.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "text/plain"
+                ],
+                "tags": [
+                    "sqlparser"
+                ],
+                "summary": "Generate Yii2 migration code",
+                "parameters": [
+                    {
+                        "description": "SQL text",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "sql": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "string"
                         }
                     }
                 }

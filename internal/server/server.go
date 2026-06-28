@@ -74,6 +74,8 @@ func (s *Server) registerRoutes() {
 	handler.RegisterTimestampRoutes(s.mux)
 	handler.RegisterJSONRoutes(s.mux)
 	handler.RegisterData2SQLRoutes(s.mux)
+	handler.RegisterSQLParserRoutes(s.mux)
+	handler.RegisterCrontabRoutes(s.mux)
 
 	s.mux.HandleFunc("GET /swagger/", httpSwagger.WrapHandler)
 }
