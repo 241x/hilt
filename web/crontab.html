@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+<title>Cron定时任务分析</title>
+<link href="/static/bootstrap.min.css" type="text/css" rel="stylesheet" />
+<link href="/static/prism.css" type="text/css" rel="stylesheet" />
+<script src="/static/jquery.min.js" type="application/javascript"></script>
+<script src="/static/bootstrap.min.js" type="application/javascript"></script>
+<script src="/static/prism.js" type="application/javascript"></script>
+</head>
+<body class="bg-secondary">
+<div class="row" style="margin:5px 0;">
+<div class="col-md-12" style="padding:0 5px;">
+<div class="card text-white bg-dark">
+<div class="card-header"><span>Cron定时任务分析</span></div>
+<div class="card-body">
+  <div class="row">
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-body p-2" style="height:80vh;">
+          <textarea class="form-control" style="background:#272822;color:#fff;height:100%;" id="text"># 请输入crontab配置
+*/1 * * * * /usr/local/php7/bin/php /home/test.php</textarea>
+        </div>
+        <div class="card-footer text-right">
+          <div class="row">
+            <div class="col-md-3">
+              <input type="text" id="start_time" class="form-control form-control-sm" placeholder="开始时间" />
+            </div>
+            <div class="col-md-3">
+              <input type="text" id="end_time" class="form-control form-control-sm" placeholder="结束时间" />
+            </div>
+            <div class="col-md-3">
+              <select id="time_unit" class="form-control form-control-sm">
+                <option value="hour" selected>按小时</option>
+                <option value="day">按天</option>
+                <option value="minute">按分钟</option>
+              </select>
+            </div>
+            <div class="col-md-3 text-center">
+              <button type="button" class="btn btn-sm btn-primary analyze-btn">分析</button>
+              <button type="button" class="btn btn-sm btn-danger clean-btn">清空</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-body p-2" style="height:80vh;">
+          <div style="height:calc(100% - 2px);background:#272822;overflow:auto;">
+            <pre style="margin:2px;"><code id="output">// 点击分析按钮对定时任务进行汇总分析</code></pre>
+          </div>
+        </div>
+        <div class="card-footer text-right">
+          <button type="button" class="btn btn-sm btn-primary copy-btn">复制</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</div>
+</div>
+</body>
+</html>
+<script>
+// 初始化默认时间
+var now = new Date();
+function pad(n) { return n < 10 ? '0' + n : n; }
+function fmtDate(d) { return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+$('#start_time').val(fmtDate(now) + ' 00:00:00');
+$('#end_time').val(fmtDate(now) + ' 23:59:59');
+
+$('.analyze-btn').click(function() {
+  var text = $('#text').val();
+  var start = $('#start_time').val();
+  var end = $('#end_time').val();
+  var unit = $('#time_unit').val();
+
+  $.ajax({
+    type: 'POST', url: '/v1/crontab/analyze',
+    data: JSON.stringify({text: text, startTime: start, endTime: end, timeUnit: unit}),
+    contentType: 'application/json',
+    success: function(r) {
+      // 构建表格输出
+      var head = r.head;
+      var body = r.body;
+      var lines = [];
+      var header = '命令\t表达式';
+      for (var i = 0; i < head.length; i++) {
+        var h = head[i];
+        if (h.length > 10) h = h.substring(h.length - 5);
+        header += '\t' + h;
+      }
+      lines.push(header);
+
+      for (var i = 0; i < body.length; i++) {
+        var row = body[i];
+        var line = row.cmd + '\t' + row.exp;
+        for (var j = 0; j < row.stat.length; j++) {
+          line += '\t' + row.stat[j].v;
+        }
+        lines.push(line);
+      }
+      $('#output').html(lines.join('\n'));
+    },
+    error: function(e) { $('#output').html('// ' + e.statusText); }
+  });
+});
+
+$('.clean-btn').click(function() { $('#text').val(''); $('#output').html('// 已清空'); });
+$('.copy-btn').click(function() {
+  navigator.clipboard.writeText($('#output').text()).then(function() { alert('复制成功'); });
+});
+</script>
+</html>

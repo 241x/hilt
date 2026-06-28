@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+<title>时间戳转换</title>
+<link href="/static/bootstrap.min.css" type="text/css" rel="stylesheet" />
+<script src="/static/jquery.min.js" type="application/javascript"></script>
+<script src="/static/bootstrap.min.js" type="application/javascript"></script>
+</head>
+<body class="bg-secondary">
+<div class="row" style="margin:5px 0;">
+<div class="col-md-12" style="padding:0 5px;">
+<div class="card text-white bg-dark">
+<div class="card-header"><span>时间戳转换</span></div>
+<div class="card-body" style="height:90vh;">
+  <div class="row">
+    <div class="col-md-12">
+      <div>
+        <p class="current-time" style="margin:0;">
+          <span class="time-text" style="color:#28a745;font-size:24px;"></span>
+          <span class="copy-time" style="color:#007bff;cursor:pointer;">复制</span>
+        </p>
+        <p class="current-time" style="margin:0;">
+          <span class="unixtime-text" style="color:#28a745;font-size:24px;"></span>
+          <span class="copy-time" style="color:#007bff;cursor:pointer;">复制</span>
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="row mt-4">
+    <div class="col-md-12">
+      <div style="display:flex;">
+        <div style="width:240px;"><input type="text" class="form-control u2t-unixtime" placeholder="请输入时间戳" value="0" autocomplete="off" /></div>
+        <div style="width:240px;margin-left:10px;"><input type="text" class="form-control u2t-time" value="" autocomplete="off" readonly /></div>
+        <div style="width:240px;margin-left:10px;"><button type="button" class="btn btn-primary copy-btn">复制</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="row mt-4">
+    <div class="col-md-12">
+      <div style="display:flex;">
+        <div style="width:240px;"><input type="text" class="form-control t2u-time" placeholder="请输入时间" value="" autocomplete="off" /></div>
+        <div style="width:240px;margin-left:10px;"><input type="text" class="form-control t2u-unixtime" value="0" autocomplete="off" readonly /></div>
+        <div style="width:240px;margin-left:10px;"><button type="button" class="btn btn-primary copy-btn">复制</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</div>
+</div>
+</body>
+</html>
+<script>
+function formatTimestamp(timestamp) {
+  var date = new Date(timestamp * 1000);
+  var year = date.getFullYear();
+  var month = ("0" + (date.getMonth() + 1)).slice(-2);
+  var day = ("0" + date.getDate()).slice(-2);
+  var hour = ("0" + date.getHours()).slice(-2);
+  var minute = ("0" + date.getMinutes()).slice(-2);
+  var second = ("0" + date.getSeconds()).slice(-2);
+  return year + "-" + month + "-" + day + " " + hour + ":" + minute + ":" + second;
+}
+
+$(function() {
+  // 通过 API 获取初始时间
+  $.get('/v1/timestamp/now', function(data) {
+    var currentTime = Number(data.unix);
+    $('.time-text').text(currentTime);
+    $('.unixtime-text').text(data.formatted);
+    
+    setInterval(function() {
+      currentTime++;
+      $('.time-text').text(currentTime);
+      $('.unixtime-text').text(formatTimestamp(currentTime));
+    }, 1000);
+  });
+
+  // 初始默认值
+  $.get('/v1/timestamp/now', function(data) {
+    $('.u2t-time').val(formatTimestamp(0));
+    $('.t2u-time').val(formatTimestamp(0));
+  });
+});
+
+// 复制当前时间
+$('.copy-time').click(function() {
+  var text = $(this).closest('.current-time').find('span').eq(0).text();
+  navigator.clipboard.writeText(text).then(function() {
+    alert('复制成功');
+  });
+});
+
+// 时间戳格式化
+$('.u2t-unixtime').change(function() {
+  var val = $(this).val().trim();
+  var reg = new RegExp(/^[0-9]{1,10}$/);
+  if (!reg.test(val) || Number(val) < 0) {
+    $('.u2t-time').val(':-(');
+    return;
+  }
+  $('.u2t-time').val(formatTimestamp(Number(val)));
+});
+
+// 格式化时间转时间戳
+$('.t2u-time').change(function() {
+  var val = $(this).val().trim();
+  var reg = new RegExp(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+  if (!reg.test(val)) {
+    $('.t2u-unixtime').val(':-(');
+    return;
+  }
+  $('.t2u-unixtime').val(Math.floor((new Date(val)).getTime() / 1000));
+});
+
+// 复制转换结果
+$('.copy-btn').click(function() {
+  var text = $(this).parent().prev().find('input').val();
+  navigator.clipboard.writeText(text).then(function() {
+    alert('复制成功');
+  });
+});
+</script>
+</html>

@@ -34,10 +34,8 @@ var webuiCmd = &cobra.Command{
 		handler.RegisterData2SQLRoutes(mux)
 		handler.RegisterSQLParserRoutes(mux)
 		handler.RegisterCrontabRoutes(mux)
-		mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Type", "text/html")
-			w.Write([]byte(`<!DOCTYPE html><meta charset="utf-8"><title>hilt</title><h1>hilt</h1><p>coming soon</p>`))
-		})
+
+		mux.Handle("GET /", http.FileServer(http.Dir("web")))
 
 		logger.Info().Str("addr", addr).Msg("webui server starting")
 		return http.ListenAndServe(addr, mux)

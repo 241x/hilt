@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+<title>JSON文本格式化</title>
+<link href="/static/bootstrap.min.css" type="text/css" rel="stylesheet" />
+<link href="/static/prism.css" type="text/css" rel="stylesheet" />
+<script src="/static/jquery.min.js" type="application/javascript"></script>
+<script src="/static/bootstrap.min.js" type="application/javascript"></script>
+<script src="/static/prism.js" type="application/javascript"></script>
+<script src="/static/prism-json-fold.min.js" type="application/javascript"></script>
+</head>
+<body class="bg-secondary">
+<div class="row" style="margin:5px 0;">
+<div class="col-md-12" style="padding:0 5px;">
+<div class="card text-white bg-dark">
+<div class="card-header"><span>JSON文本格式化</span></div>
+<div class="card-body">
+  <div class="row">
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-body p-2" style="height:80vh;">
+          <textarea class="form-control" style="background:#272822;color:#fff;height:100%;" id="text">{"name":"张三","age":25,"gender":"male","hobbies":["reading","coding","gaming"]}</textarea>
+        </div>
+        <div class="card-footer text-right">
+          <button type="button" class="btn btn-sm btn-primary format-btn">格式化</button>
+          <button type="button" class="btn btn-sm btn-secondary minify-btn">压缩</button>
+          <button type="button" class="btn btn-sm btn-info validate-btn">校验</button>
+          <button type="button" class="btn btn-sm btn-warning escape-btn">转义</button>
+          <button type="button" class="btn btn-sm btn-secondary unescape-btn">去转义</button>
+          <button type="button" class="btn btn-sm btn-danger clean-btn">清空</button>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-body p-2" style="height:80vh;">
+          <div style="height:calc(100% - 2px);background:#272822;overflow:auto;">
+            <pre style="margin:2px;"><code class="language-json" data-json-fold="true" id="output">// 点击按钮开始操作</code></pre>
+          </div>
+        </div>
+        <div class="card-footer text-right">
+          <button type="button" class="btn btn-sm btn-primary copy-btn">复制</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</div>
+</div>
+</body>
+</html>
+<script>
+function send(path, callback) {
+  var text = $('#text').val();
+  $.ajax({
+    type: 'POST', url: path, data: JSON.stringify({text: text}),
+    contentType: 'application/json', dataType: 'text',
+    success: function(result) {
+      $('#output').html(result);
+      Prism.highlightElement($('#output')[0]);
+    },
+    error: function(e) { $('#output').html('// ' + e.statusText); }
+  });
+}
+
+$('.format-btn').click(function() { send('/v1/json/pretty-print'); });
+$('.minify-btn').click(function() { send('/v1/json/minify'); });
+
+$('.validate-btn').click(function() {
+  var text = $('#text').val();
+  $.ajax({
+    type: 'POST', url: '/v1/json/validate', data: JSON.stringify({text: text}),
+    contentType: 'application/json',
+    success: function(r) { $('#output').html(r.valid ? 'Valid JSON' : 'Invalid JSON'); },
+    error: function() { $('#output').html('Invalid JSON'); }
+  });
+});
+
+$('.escape-btn').click(function() { send('/v1/json/escape'); });
+$('.unescape-btn').click(function() { send('/v1/json/unescape'); });
+$('.clean-btn').click(function() { $('#text').val(''); $('#output').html('// 已清空'); });
+
+$('.copy-btn').click(function() {
+  navigator.clipboard.writeText($('#output').text()).then(function() { alert('复制成功'); });
+});
+</script>
+</html>

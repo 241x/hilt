@@ -75,6 +75,8 @@ func (s *Server) registerRoutes() {
 	handler.RegisterData2SQLRoutes(s.mux)
 	handler.RegisterSQLParserRoutes(s.mux)
 	handler.RegisterCrontabRoutes(s.mux)
+
+	s.mux.Handle("GET /", http.FileServer(http.Dir("web")))
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {

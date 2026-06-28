@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+<title>迁移文件代码自动生成</title>
+<link href="/static/bootstrap.min.css" type="text/css" rel="stylesheet" />
+<link href="/static/prism.css" type="text/css" rel="stylesheet" />
+<script src="/static/jquery.min.js" type="application/javascript"></script>
+<script src="/static/bootstrap.min.js" type="application/javascript"></script>
+<script src="/static/prism.js" type="application/javascript"></script>
+</head>
+<body class="bg-secondary">
+<div class="row" style="margin:5px 0;">
+<div class="col-md-12" style="padding:0 5px;">
+<div class="card text-white bg-dark">
+<div class="card-header"><span>迁移文件代码自动生成</span></div>
+<div class="card-body">
+  <div class="row">
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-body p-2" style="height:80vh;">
+          <textarea class="form-control" style="background:#272822;color:#fff;height:100%;" id="sql">
+CREATE TABLE user (
+  uid INT UNSIGNED NOT NULL auto_increment,
+  username VARCHAR(64) DEFAULT '' COMMENT '姓名',
+  age TINYINT UNSIGNED DEFAULT '0' COMMENT '年龄',
+  primary key (uid),
+  key idx_name (username)
+) ENGINE=InnoDB DEFAULT charset=utf8mb4 COMMENT '用户表';</textarea>
+        </div>
+        <div class="card-footer text-right">
+          <button type="button" class="btn btn-sm btn-primary create-btn" data-type="gorm">生成GORM代码</button>
+          <button type="button" class="btn btn-sm btn-info create-btn" data-type="yii2">生成Yii2代码</button>
+          <button type="button" class="btn btn-sm btn-danger clean-btn">清空</button>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-body p-2" style="height:80vh;">
+          <div style="height:calc(100% - 2px);background:#272822;overflow:auto;">
+            <pre style="margin:2px;"><code id="output">// 点击按钮生成对应框架的迁移文件代码</code></pre>
+          </div>
+        </div>
+        <div class="card-footer text-right">
+          <button type="button" class="btn btn-sm btn-primary copy-btn">复制代码</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</div>
+</div>
+</body>
+</html>
+<script>
+$('.create-btn').click(function() {
+  var type = $(this).data('type');
+  var sql = $('#sql').val();
+  var path = type === 'gorm' ? '/v1/sql/gorm' : '/v1/sql/yii2';
+  $.ajax({
+    type: 'POST', url: path, data: JSON.stringify({text: sql}),
+    contentType: 'application/json', dataType: 'text',
+    success: function(text) {
+      $('#output').html(text);
+      Prism.highlightElement($('#output')[0]);
+    },
+    error: function() { $('#output').html('// 解析失败'); }
+  });
+});
+$('.clean-btn').click(function() { $('#sql').val(''); $('#output').html('// 已清空'); });
+$('.copy-btn').click(function() {
+  navigator.clipboard.writeText($('#output').text()).then(function() { alert('复制成功'); });
+});
+</script>
+</html>
