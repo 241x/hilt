@@ -7,9 +7,9 @@ import (
 )
 
 func RegisterSQLParserRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("POST /v1/sqlparser/parse", HandleSQLParse)
-	mux.HandleFunc("POST /v1/sqlparser/yii2", HandleSQLYii2)
-	mux.HandleFunc("POST /v1/sqlparser/gorm", HandleSQLGorm)
+	mux.HandleFunc("POST /v1/sql/parse", HandleSQLParse)
+	mux.HandleFunc("POST /v1/sql/yii2", HandleSQLYii2)
+	mux.HandleFunc("POST /v1/sql/gorm", HandleSQLGorm)
 }
 
 // HandleSQLParse godoc

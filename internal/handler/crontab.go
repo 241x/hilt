@@ -19,12 +19,12 @@ func RegisterCrontabRoutes(mux *http.ServeMux) {
 // @Tags         crontab
 // @Accept       json
 // @Produce      json
-// @Param        body  body  object{content=string,startTime=string,endTime=string,timeUnit=string}  true  "Crontab config"
+// @Param        body  body  object{text=string,startTime=string,endTime=string,timeUnit=string}  true  "Crontab config"
 // @Success      200   {object}  map[string]any
 // @Router       /v1/crontab/analyze [post]
 func HandleCrontabAnalyze(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Content   string `json:"content"`
+		Text      string `json:"text"`
 		StartTime string `json:"startTime"`
 		EndTime   string `json:"endTime"`
 		TimeUnit  string `json:"timeUnit"`
@@ -55,7 +55,7 @@ func HandleCrontabAnalyze(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := service.CrontabAnalyze(req.Content, startTime, endTime, unit)
+	result, err := service.CrontabAnalyze(req.Text, startTime, endTime, unit)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
