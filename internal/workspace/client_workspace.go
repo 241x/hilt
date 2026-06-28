@@ -5,8 +5,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"time"
 
 	"github.com/241x/hilt/internal/client"
+	"github.com/241x/hilt/pkg/crontab"
+	"github.com/241x/hilt/pkg/sqlparser"
 	"github.com/rs/zerolog"
 )
 
@@ -77,8 +83,107 @@ func (w *ClientWorkspace) TimestampToTimestamp(ctx context.Context, formatted st
 	return result.Timestamp, nil
 }
 
+func (w *ClientWorkspace) JSONPrettyPrint(ctx context.Context, text string) (string, error) {
+	return w.postText(ctx, "/v1/json/pretty-print", text)
+}
+
+func (w *ClientWorkspace) JSONMinify(ctx context.Context, text string) (string, error) {
+	return w.postText(ctx, "/v1/json/minify", text)
+}
+
+func (w *ClientWorkspace) JSONValidate(ctx context.Context, text string) bool {
+	resp, err := w.postJSON(ctx, "/v1/json/validate", map[string]string{"text": text})
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+	var r struct {
+		Valid bool `json:"valid"`
+	}
+	json.NewDecoder(resp.Body).Decode(&r)
+	return r.Valid
+}
+
+func (w *ClientWorkspace) JSONEscape(ctx context.Context, s string) string {
+	result, _ := w.postText(ctx, "/v1/json/escape", s)
+	return result
+}
+
+func (w *ClientWorkspace) JSONUnescape(ctx context.Context, s string) (string, error) {
+	return w.postText(ctx, "/v1/json/unescape", s)
+}
+
+func (w *ClientWorkspace) Data2SQLTable(ctx context.Context, text string) [][]string {
+	resp, err := w.postJSON(ctx, "/v1/data2sql/to-table", map[string]string{"text": text})
+	if err != nil {
+		return nil
+	}
+	defer resp.Body.Close()
+	var r [][]string
+	json.NewDecoder(resp.Body).Decode(&r)
+	return r
+}
+
+func (w *ClientWorkspace) Data2SQLInsert(ctx context.Context, text, table string) []string {
+	return w.postTextLines(ctx, "/v1/data2sql/to-insert", map[string]string{"text": text, "table": table})
+}
+
+func (w *ClientWorkspace) Data2SQLUpdate(ctx context.Context, text, table string, whereCols []string) []string {
+	return w.postTextLines(ctx, "/v1/data2sql/to-update", map[string]string{"text": text, "table": table, "where": strings.Join(whereCols, ",")})
+}
+
+func (w *ClientWorkspace) CrontabAnalyze(ctx context.Context, text string, startTime, endTime time.Time, unit crontab.TimeUnit) (*crontab.Result, error) {
+	return nil, fmt.Errorf("not implemented")
+}
+
+func (w *ClientWorkspace) SQLParserParse(ctx context.Context, sql string) []*sqlparser.Table {
+	return nil
+}
+
+func (w *ClientWorkspace) SQLParserYii2(ctx context.Context, tables []*sqlparser.Table) string {
+	return ""
+}
+
+func (w *ClientWorkspace) SQLParserGorm(ctx context.Context, tables []*sqlparser.Table) string {
+	return ""
+}
+
 func (w *ClientWorkspace) Shutdown() error {
 	w.logger.Info().Msg("client workspace shutdown")
+	return nil
+}
+
+func (w *ClientWorkspace) postText(ctx context.Context, path, text string) (string, error) {
+	body, _ := json.Marshal(map[string]string{"text": text})
+	resp, err := w.client.Post(ctx, path, "application/json", bytes.NewReader(body))
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", path, err)
+	}
+	defer resp.Body.Close()
+	b, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return "", err
+	}
+	return string(b), nil
+}
+
+func (w *ClientWorkspace) postJSON(ctx context.Context, path string, data any) (*http.Response, error) {
+	body, _ := json.Marshal(data)
+	return w.client.Post(ctx, path, "application/json", bytes.NewReader(body))
+}
+
+func (w *ClientWorkspace) postTextLines(ctx context.Context, path string, data any) []string {
+	body, _ := json.Marshal(data)
+	resp, err := w.client.Post(ctx, path, "application/json", bytes.NewReader(body))
+	if err != nil {
+		return nil
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(resp.Body)
+	lines := strings.Split(string(b), "\n")
+	if len(lines) > 0 && strings.HasPrefix(lines[0], "# ok") {
+		return lines[1:]
+	}
 	return nil
 }
 

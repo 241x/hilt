@@ -4,14 +4,13 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/241x/hilt/pkg/jsonfmt"
+	"github.com/241x/hilt/internal/service"
 	"github.com/spf13/cobra"
 )
 
 var jsonCmd = &cobra.Command{
 	Use:   "json",
 	Short: "JSON formatting and validation",
-	Long:  "Pretty-print, minify, validate, escape, and unescape JSON.",
 }
 
 var jsonPrettyCmd = &cobra.Command{
@@ -22,8 +21,7 @@ var jsonPrettyCmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		extracted := jsonfmt.ExtractJSON(input)
-		result, err := jsonfmt.PrettyPrint(extracted)
+		result, err := service.JSONPrettyPrint(input)
 		if err != nil {
 			return err
 		}
@@ -40,8 +38,7 @@ var jsonMinifyCmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		extracted := jsonfmt.ExtractJSON(input)
-		result, err := jsonfmt.Minify(extracted)
+		result, err := service.JSONMinify(input)
 		if err != nil {
 			return err
 		}
@@ -58,7 +55,7 @@ var jsonValidateCmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		if jsonfmt.Validate(input) {
+		if service.JSONValidate(input) {
 			fmt.Println("valid")
 		} else {
 			fmt.Println("invalid")
@@ -76,7 +73,7 @@ var jsonEscapeCmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		fmt.Print(jsonfmt.Escape(input))
+		fmt.Print(service.JSONEscape(input))
 		return nil
 	},
 }
@@ -89,7 +86,7 @@ var jsonUnescapeCmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		result, err := jsonfmt.Unescape(input)
+		result, err := service.JSONUnescape(input)
 		if err != nil {
 			return err
 		}

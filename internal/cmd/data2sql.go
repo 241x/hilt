@@ -5,8 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/241x/hilt/pkg/sqlgen"
-	"github.com/241x/hilt/pkg/tableparser"
+	"github.com/241x/hilt/internal/service"
 	"github.com/spf13/cobra"
 )
 
@@ -16,7 +15,6 @@ var data2sqlWhereCols string
 var data2sqlCmd = &cobra.Command{
 	Use:   "data2sql",
 	Short: "Convert pipe-delimited table data to SQL",
-	Long:  "Parse ASCII table text and generate SQL INSERT or UPDATE statements.",
 }
 
 var data2sqlTableCmd = &cobra.Command{
@@ -27,10 +25,8 @@ var data2sqlTableCmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		tbl := tableparser.Parse(tableparser.TrimBeforeMarker(input))
-		rows := tbl.AllRows()
-		cleaned := sqlgen.ReplaceNULLWithEmpty(rows)
-		b, _ := json.Marshal(cleaned)
+		result := service.Data2SQLTable(input)
+		b, _ := json.Marshal(result)
 		fmt.Println(string(b))
 		return nil
 	},
@@ -44,16 +40,7 @@ var data2sqlInsertCmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		tbl := tableparser.Parse(tableparser.TrimBeforeMarker(input))
-		rows := tbl.AllRows()
-		if len(rows) < 2 {
-			return fmt.Errorf("need at least header + 1 data row")
-		}
-		tableName := data2sqlTableName
-		if tableName == "" {
-			tableName = "table_name"
-		}
-		results := sqlgen.InsertStatements(tableName, rows)
+		results := service.Data2SQLInsert(input, data2sqlTableName)
 		if len(results) == 0 {
 			return fmt.Errorf("# 失败")
 		}
@@ -71,20 +58,7 @@ var data2sqlUpdateCmd = &cobra.Command{
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
-		tbl := tableparser.Parse(tableparser.TrimBeforeMarker(input))
-		rows := tbl.AllRows()
-		if len(rows) < 2 {
-			return fmt.Errorf("need at least header + 1 data row")
-		}
-		tableName := data2sqlTableName
-		if tableName == "" {
-			tableName = "table_name"
-		}
-		whereCols := splitCSV(data2sqlWhereCols)
-		if len(whereCols) == 0 {
-			whereCols = []string{"id"}
-		}
-		results := sqlgen.UpdateStatements(tableName, whereCols, rows)
+		results := service.Data2SQLUpdate(input, data2sqlTableName, splitCSV(data2sqlWhereCols))
 		if len(results) == 0 {
 			return fmt.Errorf("# 失败")
 		}

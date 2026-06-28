@@ -1,11 +1,9 @@
 package handler
 
 import (
-	"encoding/json"
-	"io"
 	"net/http"
 
-	"github.com/241x/hilt/pkg/jsonfmt"
+	"github.com/241x/hilt/internal/service"
 )
 
 func RegisterJSONRoutes(mux *http.ServeMux) {
@@ -18,11 +16,10 @@ func RegisterJSONRoutes(mux *http.ServeMux) {
 
 // HandleJSONPrettyPrint godoc
 // @Summary      Pretty-print JSON
-// @Description  Extracts JSON from text and formats with indentation.
 // @Tags         json
 // @Accept       json
 // @Produce      plain
-// @Param        body  body  object{text=string}  true  "Raw text containing JSON"
+// @Param        body  body  object{text=string}  true  "Raw text"
 // @Success      200   {string}  string
 // @Router       /v1/json/pretty-print [post]
 func HandleJSONPrettyPrint(w http.ResponseWriter, r *http.Request) {
@@ -31,8 +28,7 @@ func HandleJSONPrettyPrint(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
-	extracted := jsonfmt.ExtractJSON(text)
-	result, err := jsonfmt.PrettyPrint(extracted)
+	result, err := service.JSONPrettyPrint(text)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
@@ -43,11 +39,10 @@ func HandleJSONPrettyPrint(w http.ResponseWriter, r *http.Request) {
 
 // HandleJSONMinify godoc
 // @Summary      Minify JSON
-// @Description  Extracts JSON from text and compresses to a single line.
 // @Tags         json
 // @Accept       json
 // @Produce      plain
-// @Param        body  body  object{text=string}  true  "Raw text containing JSON"
+// @Param        body  body  object{text=string}  true  "Raw text"
 // @Success      200   {string}  string
 // @Router       /v1/json/minify [post]
 func HandleJSONMinify(w http.ResponseWriter, r *http.Request) {
@@ -56,8 +51,7 @@ func HandleJSONMinify(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
-	extracted := jsonfmt.ExtractJSON(text)
-	result, err := jsonfmt.Minify(extracted)
+	result, err := service.JSONMinify(text)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
@@ -68,11 +62,10 @@ func HandleJSONMinify(w http.ResponseWriter, r *http.Request) {
 
 // HandleJSONValidate godoc
 // @Summary      Validate JSON
-// @Description  Checks whether the given text is valid JSON.
 // @Tags         json
 // @Accept       json
 // @Produce      json
-// @Param        body  body  object{text=string}  true  "JSON text to validate"
+// @Param        body  body  object{text=string}  true  "JSON text"
 // @Success      200   {object}  map[string]bool
 // @Router       /v1/json/validate [post]
 func HandleJSONValidate(w http.ResponseWriter, r *http.Request) {
@@ -81,13 +74,11 @@ func HandleJSONValidate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
-	valid := jsonfmt.Validate(text)
-	writeJSON(w, http.StatusOK, map[string]bool{"valid": valid})
+	writeJSON(w, http.StatusOK, map[string]bool{"valid": service.JSONValidate(text)})
 }
 
 // HandleJSONEscape godoc
 // @Summary      Escape JSON string
-// @Description  Escapes special characters for JSON embedding.
 // @Tags         json
 // @Accept       json
 // @Produce      plain
@@ -101,12 +92,11 @@ func HandleJSONEscape(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Write([]byte(jsonfmt.Escape(text)))
+	w.Write([]byte(service.JSONEscape(text)))
 }
 
 // HandleJSONUnescape godoc
 // @Summary      Unescape JSON string
-// @Description  Removes JSON escape sequences from text.
 // @Tags         json
 // @Accept       json
 // @Produce      plain
@@ -119,25 +109,11 @@ func HandleJSONUnescape(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
-	result, err := jsonfmt.Unescape(text)
+	result, err := service.JSONUnescape(text)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Write([]byte(result))
-}
-
-func readTextBody(r *http.Request) (string, error) {
-	var req struct {
-		Text string `json:"text"`
-	}
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		return "", err
-	}
-	if err := json.Unmarshal(body, &req); err != nil {
-		return "", err
-	}
-	return req.Text, nil
 }

@@ -6,8 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/241x/hilt/pkg/sqlgen"
-	"github.com/241x/hilt/pkg/tableparser"
+	"github.com/241x/hilt/internal/service"
 )
 
 func RegisterData2SQLRoutes(mux *http.ServeMux) {
@@ -17,13 +16,12 @@ func RegisterData2SQLRoutes(mux *http.ServeMux) {
 }
 
 // HandleData2Table godoc
-// @Summary      Convert pipe-delimited text to table
-// @Description  Parses pipe-delimited text and returns structured table data.
+// @Summary      Table data to JSON
 // @Tags         data2sql
 // @Accept       json
 // @Produce      json
-// @Param        body  body  object{text=string}  true  "Pipe-delimited table text"
-// @Success      200   {object}  map[string]any
+// @Param        body  body  object{text=string}  true  "Table text"
+// @Success      200   {object}  [][]string
 // @Router       /v1/data2sql/to-table [post]
 func HandleData2Table(w http.ResponseWriter, r *http.Request) {
 	text, err := readTextBody(r)
@@ -31,16 +29,11 @@ func HandleData2Table(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
-	text = tableparser.TrimBeforeMarker(text)
-	tbl := tableparser.Parse(text)
-	rows := tbl.AllRows()
-	cleaned := sqlgen.ReplaceNULLWithEmpty(rows)
-	writeJSON(w, http.StatusOK, cleaned)
+	writeJSON(w, http.StatusOK, service.Data2SQLTable(text))
 }
 
 // HandleData2Insert godoc
-// @Summary      Convert table data to INSERT statements
-// @Description  Parses pipe-delimited text and generates INSERT SQL.
+// @Summary      Table data to INSERT SQL
 // @Tags         data2sql
 // @Accept       json
 // @Produce      plain
@@ -53,18 +46,7 @@ func HandleData2Insert(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
-	tbl := tableparser.Parse(req.Text)
-	rows := tbl.AllRows()
-	if len(rows) < 2 {
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		w.Write([]byte("# 失败：至少需要表头和一行数据"))
-		return
-	}
-	tableName := req.Table
-	if tableName == "" {
-		tableName = "table_name"
-	}
-	results := sqlgen.InsertStatements(tableName, rows)
+	results := service.Data2SQLInsert(req.Text, req.Table)
 	if len(results) == 0 {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Write([]byte("# 失败"))
@@ -78,12 +60,11 @@ func HandleData2Insert(w http.ResponseWriter, r *http.Request) {
 }
 
 // HandleData2Update godoc
-// @Summary      Convert table data to UPDATE statements
-// @Description  Parses pipe-delimited text and generates UPDATE SQL.
+// @Summary      Table data to UPDATE SQL
 // @Tags         data2sql
 // @Accept       json
 // @Produce      plain
-// @Param        body  body  object{text=string,table=string,where=string}  true  "Table text, name, and WHERE column(s)"
+// @Param        body  body  object{text=string,table=string,where=string}  true  "Table text, name, where cols"
 // @Success      200   {string}  string
 // @Router       /v1/data2sql/to-update [post]
 func HandleData2Update(w http.ResponseWriter, r *http.Request) {
@@ -92,22 +73,7 @@ func HandleData2Update(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
-	tbl := tableparser.Parse(req.Text)
-	rows := tbl.AllRows()
-	if len(rows) < 2 {
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		w.Write([]byte("# 失败：至少需要表头和一行数据"))
-		return
-	}
-	tableName := req.Table
-	if tableName == "" {
-		tableName = "table_name"
-	}
-	whereCols := splitComma(req.Where)
-	if len(whereCols) == 0 {
-		whereCols = []string{"id"}
-	}
-	results := sqlgen.UpdateStatements(tableName, whereCols, rows)
+	results := service.Data2SQLUpdate(req.Text, req.Table, splitComma(req.Where))
 	if len(results) == 0 {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Write([]byte("# 失败"))
@@ -151,4 +117,18 @@ func splitComma(s string) []string {
 		}
 	}
 	return result
+}
+
+func readTextBody(r *http.Request) (string, error) {
+	var req struct {
+		Text string `json:"text"`
+	}
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		return "", err
+	}
+	if err := json.Unmarshal(body, &req); err != nil {
+		return "", err
+	}
+	return req.Text, nil
 }

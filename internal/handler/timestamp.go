@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/241x/hilt/pkg/timestamp"
+	"github.com/241x/hilt/internal/service"
 )
 
 func RegisterTimestampRoutes(mux *http.ServeMux) {
@@ -21,10 +21,10 @@ func RegisterTimestampRoutes(mux *http.ServeMux) {
 // @Success      200  {object}  map[string]any
 // @Router       /v1/timestamp/now [get]
 func HandleTimestampNow(w http.ResponseWriter, r *http.Request) {
-	unix, formatted := timestamp.Now()
+	result := service.TimestampNow()
 	writeJSON(w, http.StatusOK, map[string]any{
-		"unix":      unix,
-		"formatted": formatted,
+		"unix":      result.Unix,
+		"formatted": result.Formatted,
 	})
 }
 
@@ -45,7 +45,7 @@ func HandleTimestampToFormatted(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"formatted": timestamp.ToFormatted(req.Timestamp)})
+	writeJSON(w, http.StatusOK, map[string]string{"formatted": service.TimestampToFormatted(req.Timestamp)})
 }
 
 // HandleTimestampToTimestamp godoc
@@ -65,7 +65,7 @@ func HandleTimestampToTimestamp(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
-	ts, err := timestamp.ToTimestamp(req.Formatted)
+	ts, err := service.TimestampToTimestamp(req.Formatted)
 	if err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
