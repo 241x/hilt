@@ -22,7 +22,10 @@ var crontabAnalyzeCmd = &cobra.Command{
 	Use:   "analyze",
 	Short: "Analyze execution schedule",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		input := readStdin()
+		input, err := readInput(cmd)
+		if err != nil {
+			return err
+		}
 		if input == "" {
 			return fmt.Errorf("no input")
 		}

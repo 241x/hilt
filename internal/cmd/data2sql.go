@@ -21,7 +21,10 @@ var data2sqlTableCmd = &cobra.Command{
 	Use:   "table",
 	Short: "Parse and output cleaned table data as JSON",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		input := readStdin()
+		input, err := readInput(cmd)
+		if err != nil {
+			return err
+		}
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
@@ -36,7 +39,10 @@ var data2sqlInsertCmd = &cobra.Command{
 	Use:   "insert",
 	Short: "Generate INSERT statements from table data",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		input := readStdin()
+		input, err := readInput(cmd)
+		if err != nil {
+			return err
+		}
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
@@ -54,7 +60,10 @@ var data2sqlUpdateCmd = &cobra.Command{
 	Use:   "update",
 	Short: "Generate UPDATE statements from table data",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		input := readStdin()
+		input, err := readInput(cmd)
+		if err != nil {
+			return err
+		}
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
@@ -69,6 +78,7 @@ var data2sqlUpdateCmd = &cobra.Command{
 }
 
 func init() {
+	addInputFlag(data2sqlCmd)
 	data2sqlInsertCmd.Flags().StringVarP(&data2sqlTableName, "table", "t", "", "Table name")
 	data2sqlUpdateCmd.Flags().StringVarP(&data2sqlTableName, "table", "t", "", "Table name")
 	data2sqlUpdateCmd.Flags().StringVarP(&data2sqlWhereCols, "where", "w", "id", "WHERE columns (comma-separated)")

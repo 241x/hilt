@@ -10,11 +10,6 @@ import (
 var tsCmd = &cobra.Command{
 	Use:   "ts",
 	Short: "Timestamp conversion tools",
-}
-
-var tsNowCmd = &cobra.Command{
-	Use:   "now",
-	Short: "Get current timestamp",
 	Run: func(cmd *cobra.Command, args []string) {
 		r := service.TimestampNow()
 		fmt.Printf("Unix:      %d\nFormatted: %s\n", r.Unix, r.Formatted)
@@ -50,7 +45,6 @@ var tsToTimestampCmd = &cobra.Command{
 }
 
 func init() {
-	tsCmd.AddCommand(tsNowCmd)
 	tsCmd.AddCommand(tsToFormatCmd)
 	tsCmd.AddCommand(tsToTimestampCmd)
 	rootCmd.AddCommand(tsCmd)

@@ -9,8 +9,8 @@ import (
 	"github.com/spf13/cobra"
 )
 
-var sqlparserCmd = &cobra.Command{
-	Use:   "sqlparser",
+var sqlCmd = &cobra.Command{
+	Use:   "sql",
 	Short: "Parse CREATE TABLE SQL and generate code",
 }
 
@@ -18,7 +18,10 @@ var sqlparserParseCmd = &cobra.Command{
 	Use:   "parse",
 	Short: "Parse CREATE TABLE into structured data",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		input := readStdin()
+		input, err := readInput(cmd)
+		if err != nil {
+			return err
+		}
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
@@ -34,7 +37,10 @@ var sqlparserYii2Cmd = &cobra.Command{
 	Use:   "yii2",
 	Short: "Generate Yii2 migration code",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		input := readStdin()
+		input, err := readInput(cmd)
+		if err != nil {
+			return err
+		}
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
@@ -52,7 +58,10 @@ var sqlparserGormCmd = &cobra.Command{
 	Use:   "gorm",
 	Short: "Generate GORM model code",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		input := readStdin()
+		input, err := readInput(cmd)
+		if err != nil {
+			return err
+		}
 		if input == "" {
 			return fmt.Errorf("no input")
 		}
@@ -67,8 +76,9 @@ var sqlparserGormCmd = &cobra.Command{
 }
 
 func init() {
-	sqlparserCmd.AddCommand(sqlparserParseCmd)
-	sqlparserCmd.AddCommand(sqlparserYii2Cmd)
-	sqlparserCmd.AddCommand(sqlparserGormCmd)
-	rootCmd.AddCommand(sqlparserCmd)
+	addInputFlag(sqlCmd)
+	sqlCmd.AddCommand(sqlparserParseCmd)
+	sqlCmd.AddCommand(sqlparserYii2Cmd)
+	sqlCmd.AddCommand(sqlparserGormCmd)
+	rootCmd.AddCommand(sqlCmd)
 }
