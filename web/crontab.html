@@ -6,9 +6,13 @@
 <title>Cron定时任务分析</title>
 <link href="/static/bootstrap.min.css" type="text/css" rel="stylesheet" />
 <link href="/static/prism.css" type="text/css" rel="stylesheet" />
+<link href="/static/layer/dist/theme/default/layer.css" type="text/css" rel="stylesheet" />
 <script src="/static/jquery.min.js" type="application/javascript"></script>
 <script src="/static/bootstrap.min.js" type="application/javascript"></script>
 <script src="/static/prism.js" type="application/javascript"></script>
+<script src="/static/prism-json-fold.min.js" type="application/javascript"></script>
+<script src="/static/layer/dist/layer.js" type="application/javascript"></script>
+<script src="/static/clipboard.min.js" type="application/javascript"></script>
 </head>
 <body class="bg-secondary">
 <div class="row" style="margin:5px 0;">
@@ -26,10 +30,10 @@
         <div class="card-footer text-right">
           <div class="row">
             <div class="col-md-3">
-              <input type="text" id="start_time" class="form-control form-control-sm" placeholder="开始时间" />
+              <input type="text" id="start_time" class="form-control form-control-sm" placeholder="请输入开始时间" />
             </div>
             <div class="col-md-3">
-              <input type="text" id="end_time" class="form-control form-control-sm" placeholder="结束时间" />
+              <input type="text" id="end_time" class="form-control form-control-sm" placeholder="请输入结束时间" />
             </div>
             <div class="col-md-3">
               <select id="time_unit" class="form-control form-control-sm">
@@ -39,7 +43,7 @@
               </select>
             </div>
             <div class="col-md-3 text-center">
-              <button type="button" class="btn btn-sm btn-primary analyze-btn">分析</button>
+              <button type="button" class="btn btn-sm btn-primary create-btn">计算</button>
               <button type="button" class="btn btn-sm btn-danger clean-btn">清空</button>
             </div>
           </div>
@@ -50,10 +54,11 @@
       <div class="card">
         <div class="card-body p-2" style="height:80vh;">
           <div style="height:calc(100% - 2px);background:#272822;overflow:auto;">
-            <pre style="margin:2px;"><code id="output">// 点击分析按钮对定时任务进行汇总分析</code></pre>
+            <pre style="margin:2px;"><code class="language-json" data-json-fold="true" id="output">// 点击计算按钮对定时任务进行汇总分析</code></pre>
           </div>
         </div>
         <div class="card-footer text-right">
+          <button type="button" class="btn btn-sm btn-success export-btn" id="export-btn">下载表格</button>
           <button type="button" class="btn btn-sm btn-primary copy-btn">复制</button>
         </div>
       </div>
@@ -65,54 +70,108 @@
 </div>
 </body>
 </html>
+<script src="/static/xlsx.full.min.js" type="application/javascript"></script>
 <script>
-// 初始化默认时间
-var now = new Date();
-function pad(n) { return n < 10 ? '0' + n : n; }
-function fmtDate(d) { return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
-$('#start_time').val(fmtDate(now) + ' 00:00:00');
-$('#end_time').val(fmtDate(now) + ' 23:59:59');
+var tableData = [];
 
-$('.analyze-btn').click(function() {
+// 初始化默认时间
+function pad(n) { return n < 10 ? '0' + n : n; }
+var now = new Date();
+var today = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate());
+$('#start_time').val(today + ' 00:00:00');
+$('#end_time').val(today + ' 23:59:59');
+
+$(".create-btn").click(function() {
   var text = $('#text').val();
-  var start = $('#start_time').val();
-  var end = $('#end_time').val();
-  var unit = $('#time_unit').val();
+  var start_time = $('#start_time').val();
+  var end_time = $('#end_time').val();
+  var time_unit = $('#time_unit').val();
+
+  if (!text.trim()) {
+    $(".language-json").html('// 请填写内容');
+    Prism.highlightElement($(".language-json")[0]);
+    return;
+  }
 
   $.ajax({
     type: 'POST', url: '/v1/crontab/analyze',
-    data: JSON.stringify({text: text, startTime: start, endTime: end, timeUnit: unit}),
+    data: JSON.stringify({text: text, startTime: start_time, endTime: end_time, timeUnit: time_unit}),
     contentType: 'application/json',
     success: function(r) {
-      // 构建表格输出
-      var head = r.head;
-      var body = r.body;
-      var lines = [];
-      var header = '命令\t表达式';
-      for (var i = 0; i < head.length; i++) {
-        var h = head[i];
-        if (h.length > 10) h = h.substring(h.length - 5);
-        header += '\t' + h;
-      }
-      lines.push(header);
+      // 转换新 API 格式为旧版二维数组格式
+      var head = r.head || [];
+      var body = r.body || [];
+      var list = [];
+      list.push(["命令", "表达式"].concat(head));
 
       for (var i = 0; i < body.length; i++) {
-        var row = body[i];
-        var line = row.cmd + '\t' + row.exp;
-        for (var j = 0; j < row.stat.length; j++) {
-          line += '\t' + row.stat[j].v;
+        var item = body[i];
+        var row = [];
+        row.push(item.cmd);
+        row.push(item.exp);
+        var statMap = {};
+        for (var j = 0; j < item.stat.length; j++) {
+          statMap[item.stat[j].k] = item.stat[j].v;
         }
-        lines.push(line);
+        for (var j = 0; j < head.length; j++) {
+          row.push(statMap[head[j]] || 0);
+        }
+        list.push(row);
       }
-      $('#output').html(lines.join('\n'));
+
+      tableData = list;
+      $(".language-json").html(JsonToTable(list));
+      Prism.highlightElement($(".language-json")[0]);
     },
-    error: function(e) { $('#output').html('// ' + e.statusText); }
-  });
 });
 
-$('.clean-btn').click(function() { $('#text').val(''); $('#output').html('// 已清空'); });
-$('.copy-btn').click(function() {
-  navigator.clipboard.writeText($('#output').text()).then(function() { alert('复制成功'); });
+// JSON转表格
+function JsonToTable(data) {
+  var content = '';
+  for (var key in data) {
+    for (var i in data[key]) { content += data[key][i] + "\t"; }
+    content = content.trim() + "\n";
+  }
+  return content;
+}
+
+$('#export-btn').click(function() {
+  function s2ab(s) {
+    var buffer = new ArrayBuffer(s.length);
+    var view = new Uint8Array(buffer);
+    for (var i=0; i<s.length; i++) view[i] = s.charCodeAt(i) & 0xFF;
+    return buffer;
+  }
+  var data = [];
+  for (var i = 1; i < tableData.length; i++) {
+    var row = {};
+    for (var j = 0; j < tableData[i].length; j++) {
+      row[String(tableData[0][j])] = String(tableData[i][j]);
+    }
+    data.push(row);
+  }
+  var worksheet = XLSX.utils.json_to_sheet(data);
+  var workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Sheet1");
+  var binaryData = XLSX.write(workbook, {type:"binary", bookType:"xlsx"});
+  var blob = new Blob([s2ab(binaryData)], {type:"application/octet-stream"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = "定时任务分析.xlsx";
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
 });
+
+$(".clean-btn").click(function() {
+  $('#text').val('');
+  $(".language-json").html('// 点击计算按钮对定时任务进行汇总分析');
+  Prism.highlightElement($(".language-json")[0]);
+});
+
+var clipboard = new ClipboardJS('.copy-btn', {
+  text: function(trigger) { return $(".language-json")[0].innerText; }
+});
+clipboard.on('success', function() { layer.msg('复制成功'); });
+clipboard.on('error', function() { layer.msg('复制失败'); });
 </script>
 </html>

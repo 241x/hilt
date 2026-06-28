@@ -6,35 +6,36 @@
 <title>MySQL命令行数据格式化</title>
 <link href="/static/bootstrap.min.css" type="text/css" rel="stylesheet" />
 <link href="/static/prism.css" type="text/css" rel="stylesheet" />
+<link href="/static/layer/dist/theme/default/layer.css" type="text/css" rel="stylesheet" />
 <script src="/static/jquery.min.js" type="application/javascript"></script>
 <script src="/static/bootstrap.min.js" type="application/javascript"></script>
 <script src="/static/prism.js" type="application/javascript"></script>
+<script src="/static/prism-json-fold.min.js" type="application/javascript"></script>
+<script src="/static/layer/dist/layer.js" type="application/javascript"></script>
+<script src="/static/clipboard.min.js" type="application/javascript"></script>
 </head>
 <body class="bg-secondary">
 <div class="row" style="margin:5px 0;">
 <div class="col-md-12" style="padding:0 5px;">
 <div class="card text-white bg-dark">
-<div class="card-header"><span>MySQL命令行数据格式化</span></div>
+<div class="card-header"><span>MySQL命令行数据转换</span></div>
 <div class="card-body">
   <div class="row">
     <div class="col-md-6">
       <div class="card">
         <div class="card-body p-2" style="height:80vh;">
-          <textarea class="form-control" style="background:#272822;color:#fff;height:100%;" id="text">+------+-----+
-| name | age |
-+------+-----+
-| John | 30  |
-| Jane | 25  |
-+------+-----+</textarea>
+          <textarea class="form-control" style="background:#272822;color:#fff;height:100%;" id="text">// 请将数据粘贴到此处
++------+--------------------+--------+--------+----------------------------------+------------+------------+-------------+-------------+-------------+
+| id   | suite_id           | shopid | userid | open_userid                      | created_at | updated_at | active_type | active_time | expire_time |
++------+--------------------+--------+--------+----------------------------------+------------+------------+-------------+-------------+-------------+
+| 7133 | ww05f2f61ea1d6a4dc |     13 | NULL   | woOIwTCgAAEkixA9Gygvfip1myd8jnJA | 1654770654 | 1676526666 |           0 |           0 |           0 |
+| 7134 | ww05f2f61ea1d6a4dc |     13 | chua   | woOIwTCgAAEZmkkS5UYgHCZOO_3QqZnw | 1654770654 | 1676526666 |           0 |           0 |           0 |
++------+--------------------+--------+--------+----------------------------------+------------+------------+-------------+-------------+-------------+</textarea>
         </div>
         <div class="card-footer text-right">
-          <span>表名:</span>
-          <input type="text" id="table_name" class="form-control form-control-sm" style="width:160px;display:inline-block;vertical-align:middle" placeholder="table_name" />
-          <span>WHERE列:</span>
-          <input type="text" id="where_field" class="form-control form-control-sm" style="width:100px;display:inline-block;vertical-align:middle" value="id" />
-          <button type="button" data-type="table" class="btn btn-sm btn-info fmt-btn">表格</button>
-          <button type="button" data-type="insert" class="btn btn-sm btn-primary fmt-btn">INSERT</button>
-          <button type="button" data-type="update" class="btn btn-sm btn-success fmt-btn">UPDATE</button>
+          <button data-type="3" type="button" class="btn btn-sm btn-primary create-btn">转 UPDATE SQL</button>
+          <button data-type="2" type="button" class="btn btn-sm btn-primary create-btn">转 INSERT SQL</button>
+          <button data-type="1" type="button" class="btn btn-sm btn-primary create-btn">转表格</button>
           <button type="button" class="btn btn-sm btn-danger clean-btn">清空</button>
         </div>
       </div>
@@ -43,10 +44,11 @@
       <div class="card">
         <div class="card-body p-2" style="height:80vh;">
           <div style="height:calc(100% - 2px);background:#272822;overflow:auto;">
-            <pre style="margin:2px;"><code class="language-sql" id="output">// 点击按钮生成SQL</code></pre>
+            <pre style="margin:2px;"><code class="language-sql" data-json-fold="true">// 点击按钮格式化数据</code></pre>
           </div>
         </div>
         <div class="card-footer text-right">
+          <button type="button" class="btn btn-sm btn-success export-btn" style="display:none;">下载表格</button>
           <button type="button" class="btn btn-sm btn-primary copy-btn">复制</button>
         </div>
       </div>
@@ -56,42 +58,129 @@
 </div>
 </div>
 </div>
+<div id="dialog" style="display:none;">
+  <div class="p-2">
+    <div class="form-group">
+      <input type="text" class="form-control form-control-sm table-name" placeholder="请输入表名" />
+    </div>
+    <div class="form-group">
+      <input type="text" class="form-control form-control-sm filed-name" placeholder="请输入字段名" value="id" />
+    </div>
+  </div>
+</div>
 </body>
 </html>
+<script src="/static/xlsx.full.min.js" type="application/javascript"></script>
 <script>
-$('.fmt-btn').click(function() {
+var tableData = [];
+
+$(".create-btn").click((async function() {
   var type = $(this).data('type');
   var text = $('#text').val();
-  var table = $('#table_name').val() || 'table_name';
-  var where = $('#where_field').val() || 'id';
-  var body = {text: text};
 
-  if (type === 'table') {
-    $.ajax({
-      type: 'POST', url: '/v1/data2sql/to-table',
-      data: JSON.stringify(body), contentType: 'application/json',
-      success: function(r) { $('#output').text(JSON.stringify(r, null, 2)); Prism.highlightElement($('#output')[0]); }
-    });
-    return;
+  if (type == 1) {
+    $('.export-btn').css('display', 'inline-block');
+  } else {
+    $('.export-btn').css('display', 'none');
   }
 
-  body.table = table;
-  body.where = where;
+  var params = {};
+  if (type == 2 || type == 3) {
+    params = await fetchInput(type);
+  }
 
-  var path = type === 'insert' ? '/v1/data2sql/to-insert' : '/v1/data2sql/to-update';
+  var body = {text: text};
+
+  if (type == 1) {
+    body.table = '';
+  } else {
+    body.table = params.table || 'table_name';
+  }
+  body.where = params.field || 'id';
+
+  var path = '';
+  if (type == 1) path = '/v1/data2sql/to-table';
+  else if (type == 2) path = '/v1/data2sql/to-insert';
+  else path = '/v1/data2sql/to-update';
+
   $.ajax({
     type: 'POST', url: path, data: JSON.stringify(body),
     contentType: 'application/json', dataType: 'text',
     success: function(text) {
-      $('#output').html(text);
-      Prism.highlightElement($('#output')[0]);
-    }
+      if (type == 1) {
+        try { tableData = JSON.parse(text); } catch(e) {}
+        $(".language-sql").html(JsonToTable(tableData));
+        Prism.highlightElement($(".language-sql")[0]);
+      } else {
+        $(".language-sql").html(text);
+        Prism.highlightElement($(".language-sql")[0]);
+      }
+    },
+    error: function(e) { $(".language-sql").html('// 失败'); }
   });
+}));
+
+function fetchInput(type) {
+  return new Promise(function(resolve) {
+    var content = $("#dialog");
+    if (type == 3) {
+      content.find('.filed-name').parent().css('display', 'block');
+    } else {
+      content.find('.filed-name').parent().css('display', 'none');
+    }
+    layer.open({
+      type: 1, title: "补充信息", area: ["300px"],
+      content: content, btn: ["提交","取消"],
+      yes: function(index) {
+        var table = content.find('.table-name').val().trim();
+        var field = content.find('.filed-name').val().trim();
+        layer.close(index);
+        resolve({table: table, field: field});
+      }
+    });
+  });
+}
+
+$('.export-btn').click(function() {
+  function s2ab(s) {
+    var buffer = new ArrayBuffer(s.length);
+    var view = new Uint8Array(buffer);
+    for (var i=0; i<s.length; i++) view[i] = s.charCodeAt(i) & 0xFF;
+    return buffer;
+  }
+  var data = [];
+  for (var i = 1; i < tableData.length; i++) {
+    var row = {};
+    for (var j = 0; j < tableData[i].length; j++) {
+      row[String(tableData[0][j])] = String(tableData[i][j]);
+    }
+    data.push(row);
+  }
+  var worksheet = XLSX.utils.json_to_sheet(data);
+  var workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Sheet1");
+  var binaryData = XLSX.write(workbook, {type:"binary", bookType:"xlsx"});
+  var blob = new Blob([s2ab(binaryData)], {type:"application/octet-stream"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = "导出数据.xlsx";
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
 });
 
-$('.clean-btn').click(function() { $('#text').val(''); $('#output').html('// 已清空'); });
+function JsonToTable(data) {
+  var content = '';
+  for (var key in data) {
+    for (var i in data[key]) { content += data[key][i] + "\t"; }
+    content = content.trim() + "\n";
+  }
+  return content;
+}
+
+$(".clean-btn").click(function() { $('#text').val(''); $(".language-sql").html('// 点击按钮格式化数据'); });
 $('.copy-btn').click(function() {
-  navigator.clipboard.writeText($('#output').text()).then(function() { alert('复制成功'); });
+  var text = $(".language-sql")[0].innerText;
+  navigator.clipboard.writeText(text).then(function() { layer.msg('复制成功'); });
 });
 </script>
 </html>

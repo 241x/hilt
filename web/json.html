@@ -6,10 +6,13 @@
 <title>JSON文本格式化</title>
 <link href="/static/bootstrap.min.css" type="text/css" rel="stylesheet" />
 <link href="/static/prism.css" type="text/css" rel="stylesheet" />
+<link href="/static/layer/dist/theme/default/layer.css" type="text/css" rel="stylesheet" />
 <script src="/static/jquery.min.js" type="application/javascript"></script>
 <script src="/static/bootstrap.min.js" type="application/javascript"></script>
 <script src="/static/prism.js" type="application/javascript"></script>
 <script src="/static/prism-json-fold.min.js" type="application/javascript"></script>
+<script src="/static/layer/dist/layer.js" type="application/javascript"></script>
+<script src="/static/clipboard.min.js" type="application/javascript"></script>
 </head>
 <body class="bg-secondary">
 <div class="row" style="margin:5px 0;">
@@ -21,7 +24,7 @@
     <div class="col-md-6">
       <div class="card">
         <div class="card-body p-2" style="height:80vh;">
-          <textarea class="form-control" style="background:#272822;color:#fff;height:100%;" id="text">{"name":"张三","age":25,"gender":"male","hobbies":["reading","coding","gaming"]}</textarea>
+          <textarea class="form-control" style="background:#272822;color:#fff;height:100%;" id="text">{"name":"张三","age":25,"gender":"male","hobbies":["reading","coding","gaming"],"friends":[{"name":"李四","age":24,"gender":"female"},{"name":"王五","age":26,"gender":null}]}</textarea>
         </div>
         <div class="card-footer text-right">
           <button type="button" class="btn btn-sm btn-primary format-btn">格式化</button>
@@ -81,10 +84,17 @@ $('.validate-btn').click(function() {
 
 $('.escape-btn').click(function() { send('/v1/json/escape'); });
 $('.unescape-btn').click(function() { send('/v1/json/unescape'); });
-$('.clean-btn').click(function() { $('#text').val(''); $('#output').html('// 已清空'); });
 
-$('.copy-btn').click(function() {
-  navigator.clipboard.writeText($('#output').text()).then(function() { alert('复制成功'); });
+$('.clean-btn').click(function() {
+  $('#text').val('');
+  $('#output').html('');
+  Prism.highlightElement($('#output')[0]);
 });
+
+var clipboard = new ClipboardJS('.copy-btn', {
+  text: function(trigger) { return $('.language-json')[0].innerText; }
+});
+clipboard.on('success', function() { layer.msg('复制成功'); });
+clipboard.on('error', function() { layer.msg('复制失败'); });
 </script>
 </html>

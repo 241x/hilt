@@ -6,9 +6,12 @@
 <title>迁移文件代码自动生成</title>
 <link href="/static/bootstrap.min.css" type="text/css" rel="stylesheet" />
 <link href="/static/prism.css" type="text/css" rel="stylesheet" />
+<link href="/static/layer/dist/theme/default/layer.css" type="text/css" rel="stylesheet" />
 <script src="/static/jquery.min.js" type="application/javascript"></script>
 <script src="/static/bootstrap.min.js" type="application/javascript"></script>
 <script src="/static/prism.js" type="application/javascript"></script>
+<script src="/static/layer/dist/layer.js" type="application/javascript"></script>
+<script src="/static/clipboard.min.js" type="application/javascript"></script>
 </head>
 <body class="bg-secondary">
 <div class="row" style="margin:5px 0;">
@@ -20,18 +23,21 @@
     <div class="col-md-6">
       <div class="card">
         <div class="card-body p-2" style="height:80vh;">
-          <textarea class="form-control" style="background:#272822;color:#fff;height:100%;" id="sql">
+          <textarea class="form-control" style="background:#272822;color:#fff;height:100%;" id="sql">-- 请输入MySQL建表SQL语句 --;
+
 CREATE TABLE user (
   uid INT UNSIGNED NOT NULL auto_increment,
-  username VARCHAR(64) DEFAULT '' COMMENT '姓名',
+  username VARCHAR( 64 ) DEFAULT '' COMMENT '姓名',
   age TINYINT UNSIGNED DEFAULT '0' COMMENT '年龄',
-  primary key (uid),
-  key idx_name (username)
-) ENGINE=InnoDB DEFAULT charset=utf8mb4 COMMENT '用户表';</textarea>
+  money DECIMAL( 10, 2 ) DEFAULT '0.00' COMMENT '现金',
+  breif text,
+  PRIMARY KEY ( uid ),
+  KEY idx_name ( username ) 
+) ENGINE = INNODB DEFAULT charset = utf8mb4 COMMENT '用户表';</textarea>
         </div>
         <div class="card-footer text-right">
-          <button type="button" class="btn btn-sm btn-primary create-btn" data-type="gorm">生成GORM代码</button>
-          <button type="button" class="btn btn-sm btn-info create-btn" data-type="yii2">生成Yii2代码</button>
+          <button data-type="2" type="button" class="btn btn-sm btn-primary create-btn">生成GORM代码</button>
+          <button data-type="1" type="button" class="btn btn-sm btn-primary create-btn">生成Yii2代码</button>
           <button type="button" class="btn btn-sm btn-danger clean-btn">清空</button>
         </div>
       </div>
@@ -40,7 +46,8 @@ CREATE TABLE user (
       <div class="card">
         <div class="card-body p-2" style="height:80vh;">
           <div style="height:calc(100% - 2px);background:#272822;overflow:auto;">
-            <pre style="margin:2px;"><code id="output">// 点击按钮生成对应框架的迁移文件代码</code></pre>
+            <pre style="margin:2px;"><code class="language-php" id="output">&lt;?php
+// 点击按钮生成对应框架的迁移文件代码</code></pre>
           </div>
         </div>
         <div class="card-footer text-right">
@@ -56,23 +63,38 @@ CREATE TABLE user (
 </body>
 </html>
 <script>
-$('.create-btn').click(function() {
+$(".create-btn").click(function() {
   var type = $(this).data('type');
   var sql = $('#sql').val();
-  var path = type === 'gorm' ? '/v1/sql/gorm' : '/v1/sql/yii2';
+
+  if (!sql.trim()) {
+    $(".language-php").html('// 请输入建表SQL');
+    Prism.highlightElement($(".language-php")[0]);
+    return;
+  }
+
+  var path = type == 1 ? '/v1/sql/yii2' : '/v1/sql/gorm';
   $.ajax({
     type: 'POST', url: path, data: JSON.stringify({text: sql}),
     contentType: 'application/json', dataType: 'text',
     success: function(text) {
-      $('#output').html(text);
-      Prism.highlightElement($('#output')[0]);
+      $(".language-php").html(text);
+      Prism.highlightElement($(".language-php")[0]);
     },
-    error: function() { $('#output').html('// 解析失败'); }
+    error: function() { $(".language-php").html('// 建表SQL解析失败'); Prism.highlightElement($(".language-php")[0]); }
   });
 });
-$('.clean-btn').click(function() { $('#sql').val(''); $('#output').html('// 已清空'); });
-$('.copy-btn').click(function() {
-  navigator.clipboard.writeText($('#output').text()).then(function() { alert('复制成功'); });
+
+$(".clean-btn").click(function() {
+  $('#sql').val('');
+  $(".language-php").html('&lt;?php\n// 点击按钮生成对应框架的迁移文件代码');
+  Prism.highlightElement($(".language-php")[0]);
 });
+
+var clipboard1 = new ClipboardJS('.copy-btn', {
+  text: function(trigger) { return $(".language-php")[0].innerText; }
+});
+clipboard1.on('success', function() { layer.msg('复制成功'); });
+clipboard1.on('error', function() { layer.msg('复制失败'); });
 </script>
 </html>
