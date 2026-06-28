@@ -75,12 +75,12 @@ func (w *LocalWorkspace) SQLParserParse(ctx context.Context, sql string) []*sqlp
 	return service.SQLParserParse(sql)
 }
 
-func (w *LocalWorkspace) SQLParserYii2(ctx context.Context, tables []*sqlparser.Table) string {
-	return service.SQLParserYii2(tables)
+func (w *LocalWorkspace) SQLParserYii2(ctx context.Context, sql string) string {
+	return service.SQLParserYii2(sql)
 }
 
-func (w *LocalWorkspace) SQLParserGorm(ctx context.Context, tables []*sqlparser.Table) string {
-	return service.SQLParserGorm(tables)
+func (w *LocalWorkspace) SQLParserGorm(ctx context.Context, sql string) string {
+	return service.SQLParserGorm(sql)
 }
 
 func (w *LocalWorkspace) Shutdown() error {

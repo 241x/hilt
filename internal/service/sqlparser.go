@@ -6,10 +6,12 @@ func SQLParserParse(sql string) []*sqlparser.Table {
 	return sqlparser.Parse(sql)
 }
 
-func SQLParserYii2(tables []*sqlparser.Table) string {
+func SQLParserYii2(sql string) string {
+	tables := sqlparser.Parse(sql)
 	return sqlparser.NewYii2Gen().Generate(tables)
 }
 
-func SQLParserGorm(tables []*sqlparser.Table) string {
+func SQLParserGorm(sql string) string {
+	tables := sqlparser.Parse(sql)
 	return sqlparser.NewGormGen().Generate(tables)
 }

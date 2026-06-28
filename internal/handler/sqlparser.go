@@ -28,8 +28,7 @@ func HandleSQLYii2(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
-	tables := service.SQLParserParse(text)
-	result := service.SQLParserYii2(tables)
+	result := service.SQLParserYii2(text)
 	if result == "" {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Write([]byte("// 建表SQL解析失败"))
@@ -45,8 +44,7 @@ func HandleSQLGorm(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
-	tables := service.SQLParserParse(text)
-	result := service.SQLParserGorm(tables)
+	result := service.SQLParserGorm(text)
 	if result == "" {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Write([]byte("// 建表SQL解析失败"))

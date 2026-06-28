@@ -34,6 +34,6 @@ type Workspace interface {
 	CrontabAnalyze(ctx context.Context, text string, startTime, endTime time.Time, unit crontab.TimeUnit) (*crontab.Result, error)
 
 	SQLParserParse(ctx context.Context, sql string) []*sqlparser.Table
-	SQLParserYii2(ctx context.Context, tables []*sqlparser.Table) string
-	SQLParserGorm(ctx context.Context, tables []*sqlparser.Table) string
+	SQLParserYii2(ctx context.Context, sql string) string
+	SQLParserGorm(ctx context.Context, sql string) string
 }

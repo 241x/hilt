@@ -133,19 +133,51 @@ func (w *ClientWorkspace) Data2SQLUpdate(ctx context.Context, text, table string
 }
 
 func (w *ClientWorkspace) CrontabAnalyze(ctx context.Context, text string, startTime, endTime time.Time, unit crontab.TimeUnit) (*crontab.Result, error) {
-	return nil, fmt.Errorf("not implemented")
+	unitStr := "minute"
+	switch unit {
+	case crontab.UnitHour:
+		unitStr = "hour"
+	case crontab.UnitDay:
+		unitStr = "day"
+	}
+	body, _ := json.Marshal(map[string]string{
+		"text":      text,
+		"startTime": startTime.Format("2006-01-02 15:04:05"),
+		"endTime":   endTime.Format("2006-01-02 15:04:05"),
+		"timeUnit":  unitStr,
+	})
+	resp, err := w.client.Post(ctx, "/v1/crontab/analyze", "application/json", bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("crontab analyze: %w", err)
+	}
+	defer resp.Body.Close()
+	var r crontab.Result
+	if err := json.NewDecoder(resp.Body).Decode(&r); err != nil {
+		return nil, err
+	}
+	return &r, nil
 }
 
 func (w *ClientWorkspace) SQLParserParse(ctx context.Context, sql string) []*sqlparser.Table {
-	return nil
+	body, _ := json.Marshal(map[string]string{"text": sql})
+	resp, err := w.client.Post(ctx, "/v1/sql/parse", "application/json", bytes.NewReader(body))
+	if err != nil {
+		return nil
+	}
+	defer resp.Body.Close()
+	var tables []*sqlparser.Table
+	json.NewDecoder(resp.Body).Decode(&tables)
+	return tables
 }
 
-func (w *ClientWorkspace) SQLParserYii2(ctx context.Context, tables []*sqlparser.Table) string {
-	return ""
+func (w *ClientWorkspace) SQLParserYii2(ctx context.Context, sql string) string {
+	result, _ := w.postText(ctx, "/v1/sql/yii2", sql)
+	return result
 }
 
-func (w *ClientWorkspace) SQLParserGorm(ctx context.Context, tables []*sqlparser.Table) string {
-	return ""
+func (w *ClientWorkspace) SQLParserGorm(ctx context.Context, sql string) string {
+	result, _ := w.postText(ctx, "/v1/sql/gorm", sql)
+	return result
 }
 
 func (w *ClientWorkspace) Shutdown() error {

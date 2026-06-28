@@ -49,7 +49,7 @@ var sqlparserYii2Cmd = &cobra.Command{
 			return fmt.Errorf("// 建表SQL解析失败")
 		}
 		fmt.Println("// ok!!!, 完成")
-		fmt.Print(service.SQLParserYii2(tables))
+		fmt.Print(service.SQLParserYii2(input))
 		return nil
 	},
 }
@@ -70,7 +70,7 @@ var sqlparserGormCmd = &cobra.Command{
 			return fmt.Errorf("// 建表SQL解析失败")
 		}
 		fmt.Println("// ok!!!, 完成")
-		fmt.Print(service.SQLParserGorm(tables))
+		fmt.Print(service.SQLParserGorm(input))
 		return nil
 	},
 }
