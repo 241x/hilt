@@ -2,10 +2,137 @@ basePath: /
 host: localhost
 info:
   contact: {}
-  description: Terminal toolset API.
+  description: Hilt CLI tool server API documentation.
   title: Hilt API
   version: "1.0"
 paths:
+  /v1/json/escape:
+    post:
+      consumes:
+      - application/json
+      description: Escapes special characters for JSON embedding.
+      parameters:
+      - description: Text to escape
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            text:
+              type: string
+          type: object
+      produces:
+      - text/plain
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+      summary: Escape JSON string
+      tags:
+      - json
+  /v1/json/minify:
+    post:
+      consumes:
+      - application/json
+      description: Extracts JSON from text and compresses to a single line.
+      parameters:
+      - description: Raw text containing JSON
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            text:
+              type: string
+          type: object
+      produces:
+      - text/plain
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+      summary: Minify JSON
+      tags:
+      - json
+  /v1/json/pretty-print:
+    post:
+      consumes:
+      - application/json
+      description: Extracts JSON from text and formats with indentation.
+      parameters:
+      - description: Raw text containing JSON
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            text:
+              type: string
+          type: object
+      produces:
+      - text/plain
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+      summary: Pretty-print JSON
+      tags:
+      - json
+  /v1/json/unescape:
+    post:
+      consumes:
+      - application/json
+      description: Removes JSON escape sequences from text.
+      parameters:
+      - description: Text to unescape
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            text:
+              type: string
+          type: object
+      produces:
+      - text/plain
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+      summary: Unescape JSON string
+      tags:
+      - json
+  /v1/json/validate:
+    post:
+      consumes:
+      - application/json
+      description: Checks whether the given text is valid JSON.
+      parameters:
+      - description: JSON text to validate
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            text:
+              type: string
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: boolean
+            type: object
+      summary: Validate JSON
+      tags:
+      - json
   /v1/timestamp/now:
     get:
       description: Returns the current time as unix timestamp and formatted string.

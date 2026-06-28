@@ -72,6 +72,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /v1/events", s.handleEvents)
 
 	handler.RegisterTimestampRoutes(s.mux)
+	handler.RegisterJSONRoutes(s.mux)
 
 	s.mux.HandleFunc("GET /swagger/", httpSwagger.WrapHandler)
 }

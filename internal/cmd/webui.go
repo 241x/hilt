@@ -30,6 +30,7 @@ var webuiCmd = &cobra.Command{
 
 		mux := http.NewServeMux()
 		handler.RegisterTimestampRoutes(mux)
+		handler.RegisterJSONRoutes(mux)
 		mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "text/html")
 			w.Write([]byte(`<!DOCTYPE html><meta charset="utf-8"><title>hilt</title><h1>hilt</h1><p>coming soon</p>`))

@@ -77,3 +77,16 @@ func Compact(raw string) (string, error) {
 	}
 	return dst.String(), nil
 }
+
+// Escape 转义 JSON 字符串中的特殊字符 ( " \ / \n \r \t \b \f 等 )
+func Escape(s string) string {
+	b, _ := json.Marshal(s)
+	return string(b[1 : len(b)-1])
+}
+
+// Unescape 去除 JSON 字符串中的转义序列
+func Unescape(s string) (string, error) {
+	var v string
+	err := json.Unmarshal([]byte(`"`+s+`"`), &v)
+	return v, err
+}

@@ -204,3 +204,109 @@ func TestPrettyPrintEmptyObject(t *testing.T) {
 		t.Errorf("PrettyPrint({}) = %q, want %q", result, "{}")
 	}
 }
+
+func TestEscape(t *testing.T) {
+	tests := []struct {
+		input string
+		want  string
+	}{
+		{"hello", "hello"},
+		{`say "hello"`, `say \"hello\"`},
+		{"line1\nline2", `line1\nline2`},
+		{"tab\there", `tab\there`},
+		{`back\slash`, `back\\slash`},
+		{"", ""},
+		{"汉字", "汉字"},
+		{"a/b", "a/b"},
+	}
+
+	for _, tt := range tests {
+		got := Escape(tt.input)
+		if got != tt.want {
+			t.Errorf("Escape(%q) = %q, want %q", tt.input, got, tt.want)
+		}
+	}
+}
+
+func TestUnescape(t *testing.T) {
+	tests := []struct {
+		input   string
+		want    string
+		wantErr bool
+	}{
+		{"hello", "hello", false},
+		{`say \"hello\"`, `say "hello"`, false},
+		{`line1\nline2`, "line1\nline2", false},
+		{`tab\there`, "tab\there", false},
+		{`back\\slash`, `back\slash`, false},
+		{"", "", false},
+		{`汉字`, "汉字", false},
+		{`a\/b`, "a/b", false},
+		{`\u0048\u0065\u006c\u006c\u006f`, "Hello", false},
+		{`bad\escape`, "", true},
+		{`\x00`, "", true},
+	}
+
+	for _, tt := range tests {
+		got, err := Unescape(tt.input)
+		if (err != nil) != tt.wantErr {
+			t.Errorf("Unescape(%q) error = %v, wantErr %v", tt.input, err, tt.wantErr)
+			continue
+		}
+		if !tt.wantErr && got != tt.want {
+			t.Errorf("Unescape(%q) = %q, want %q", tt.input, got, tt.want)
+		}
+	}
+}
+
+func TestEscapeRoundTrip(t *testing.T) {
+	originals := []string{
+		`hello "world"`,
+		"line1\nline2\there",
+		`path/to/file`,
+		"",
+		"你好\n世界",
+	}
+
+	for _, original := range originals {
+		escaped := Escape(original)
+		unescaped, err := Unescape(escaped)
+		if err != nil {
+			t.Errorf("Unescape(Escape(%q)) error: %v", original, err)
+			continue
+		}
+		if unescaped != original {
+			t.Errorf("RoundTrip(%q): got %q", original, unescaped)
+		}
+	}
+}
+
+func TestEscape_NoPanic(t *testing.T) {
+	inputs := []string{
+		"",
+		"\x00\x01\x02",
+		"\xff\xfe\xfd",
+		"a",
+		strings.Repeat("hello \"world\"\n", 10000),
+		"\x00null\x00byte",
+	}
+	for _, s := range inputs {
+		got := Escape(s)
+		_ = got
+	}
+}
+
+func TestUnescape_NoPanic(t *testing.T) {
+	inputs := []string{
+		"",
+		"hello",
+		`\n\t\r`,
+		`\"`,
+		`\\`,
+		strings.Repeat(`\"hello\"\n`, 10000),
+		"\x00",
+	}
+	for _, s := range inputs {
+		Unescape(s)
+	}
+}
